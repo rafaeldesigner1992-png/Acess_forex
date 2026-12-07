@@ -288,7 +288,7 @@
 
 <!-- Barra de atualização -->
 <div id="update-bar">
-  <span><span class="dot"></span> Atualizando a cada 50s</span>
+  <span><span class="dot"></span> Atualizando a cada 5min</span>
   <span id="last-update">—</span>
   <div id="progress"><div id="progress-bar"></div></div>
 </div>
@@ -299,7 +299,7 @@
 </div>
 
 <script>
-  const INTERVAL = 50000; // 50 segundos
+  const INTERVAL = 300000; // 5 minutos
   let countdown = INTERVAL;
   let progressInterval;
 
