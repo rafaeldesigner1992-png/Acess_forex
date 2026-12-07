@@ -3,423 +3,348 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>XAUUSD Radar — Sistema de Ruídos</title>
+<title>XAUUSD Radar</title>
 <style>
   :root {
-    --bg: #0a0a0f;
-    --surface: #13131a;
-    --border: #1e1e2e;
-    --text: #e2e2e8;
-    --muted: #6b6b80;
-    --gold: #f5c842;
-    --green: #22c55e;
-    --yellow: #eab308;
-    --red: #ef4444;
-    --blue: #3b82f6;
+    --bg: #0a0a0f; --surface: #12121a; --surface2: #1a1a26;
+    --gold: #f5c842; --green: #22c55e; --yellow: #eab308; --red: #ef4444;
+    --text: #e2e8f0; --muted: #64748b; --border: #1e2235;
   }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'SF Pro Display',-apple-system,sans-serif; min-height:100vh; }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* HEADER */
+  .header { display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--border); }
+  .logo { font-size:17px; font-weight:700; color:var(--gold); letter-spacing:.5px; }
+  .clock { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
 
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    min-height: 100vh;
-    padding: 16px;
-  }
+  /* GRID */
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:14px; }
+  .full { grid-column:1/-1; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .label { font-size:11px; font-weight:600; color:var(--muted); letter-spacing:.8px; text-transform:uppercase; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+  .value { font-size:28px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums; }
+  .sub { font-size:12px; color:var(--muted); margin-top:4px; }
 
-  header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 0 20px;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 20px;
-  }
+  /* SEMÁFORO */
+  .sem { border-radius:14px; padding:22px 20px; text-align:center; transition:background .4s; }
+  .sem.green { background:rgba(34,197,94,.12); border-color:rgba(34,197,94,.3); }
+  .sem.yellow { background:rgba(234,179,8,.12); border-color:rgba(234,179,8,.3); }
+  .sem.red { background:rgba(239,68,68,.12); border-color:rgba(239,68,68,.3); }
+  .sem-label { font-size:22px; font-weight:800; }
+  .sem.green .sem-label { color:var(--green); }
+  .sem.yellow .sem-label { color:var(--yellow); }
+  .sem.red .sem-label { color:var(--red); }
+  .sem-sub { font-size:13px; color:var(--muted); margin-top:6px; }
 
-  h1 { font-size: 1.1rem; color: var(--gold); letter-spacing: 0.05em; font-weight: 600; }
+  /* SESSÃO */
+  .session-card .value { font-size:16px; font-weight:600; }
+  .next-ev { font-size:12px; color:var(--gold); margin-top:6px; }
 
-  #clock {
-    font-size: 0.9rem;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
+  /* VIÉS */
+  .bias-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .bias-item { background:var(--surface2); border-radius:8px; padding:10px 12px; }
+  .bias-name { font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.6px; text-transform:uppercase; margin-bottom:4px; }
+  .bias-val { font-size:15px; font-weight:700; }
+  .bias-pct { font-size:12px; margin-top:2px; }
+  .up { color:var(--green); }
+  .down { color:var(--red); }
+  .vies-box { margin-top:12px; background:var(--surface2); border-radius:8px; padding:12px; }
+  .vies-box .vies-label { font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .vies-box .vies-val { font-size:17px; font-weight:700; }
+  .vies-box .vies-regime { font-size:12px; color:var(--muted); margin-top:4px; }
+  .vies-box .vies-motivo { font-size:12px; color:var(--gold); margin-top:2px; }
 
-  /* Semáforo Principal */
-  #semaphore {
-    border-radius: 16px;
-    padding: 24px 20px;
-    text-align: center;
-    margin-bottom: 16px;
-    border: 1px solid var(--border);
-    transition: all 0.4s ease;
-  }
+  /* CALENDÁRIO */
+  .cal-list { list-style:none; display:flex; flex-direction:column; gap:8px; }
+  .cal-item { display:flex; align-items:flex-start; gap:12px; padding:10px 12px; background:var(--surface2); border-radius:8px; border-left:3px solid var(--border); }
+  .cal-item.high { border-left-color:var(--red); }
+  .cal-item.medium { border-left-color:var(--yellow); }
+  .cal-time { font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; min-width:46px; padding-top:1px; }
+  .cal-info { flex:1; }
+  .cal-title { font-size:13px; font-weight:600; }
+  .cal-nums { font-size:11px; color:var(--muted); margin-top:3px; display:flex; gap:12px; }
+  .cal-nums span { }
+  .impact-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; margin-top:5px; }
+  .high .impact-dot { background:var(--red); }
+  .medium .impact-dot { background:var(--yellow); }
+  .cal-empty { font-size:13px; color:var(--muted); padding:10px 0; }
 
-  #semaphore.green { background: rgba(34,197,94,0.08); border-color: rgba(34,197,94,0.3); }
-  #semaphore.yellow { background: rgba(234,179,8,0.08); border-color: rgba(234,179,8,0.3); }
-  #semaphore.red { background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.3); }
+  /* CHECKLIST */
+  .checklist { list-style:none; display:flex; flex-direction:column; gap:6px; }
+  .checklist li { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--surface2); border-radius:8px; cursor:pointer; transition:background .2s; font-size:13px; }
+  .checklist li:hover { background:#1e2235; }
+  .checklist li.checked { opacity:.5; text-decoration:line-through; }
+  .check-box { width:18px; height:18px; border:2px solid var(--muted); border-radius:4px; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .checklist li.checked .check-box { background:var(--green); border-color:var(--green); }
+  .check-mark { font-size:11px; color:#fff; display:none; }
+  .checklist li.checked .check-mark { display:block; }
 
-  #semaphore .label { font-size: 1.5rem; font-weight: 700; margin-bottom: 6px; }
-  #semaphore.green .label { color: var(--green); }
-  #semaphore.yellow .label { color: var(--yellow); }
-  #semaphore.red .label { color: var(--red); }
+  /* PROGRESS */
+  .footer { padding:0 14px 14px; }
+  .progress-bar { height:3px; background:var(--surface2); border-radius:2px; overflow:hidden; }
+  .progress-fill { height:100%; background:var(--gold); transition:width .5s linear; }
+  .footer-info { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:6px; }
 
-  #semaphore .sublabel { font-size: 0.85rem; color: var(--muted); }
+  /* DISCLAIMER */
+  .disclaimer { text-align:center; font-size:11px; color:var(--muted); padding:0 20px 16px; line-height:1.6; }
 
-  /* Grid de cards */
-  .grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px;
-  }
-
-  .card-label {
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    margin-bottom: 8px;
-  }
-
-  .card-value {
-    font-size: 1.4rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: var(--text);
-  }
-
-  .card-sub { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
-
-  .up { color: var(--green) !important; }
-  .down { color: var(--red) !important; }
-  .neutral { color: var(--yellow) !important; }
-
-  /* Sessão */
-  #session-card { grid-column: 1 / -1; }
-
-  .session-info {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .session-name { font-size: 1rem; font-weight: 600; color: var(--text); }
-  .next-event { font-size: 0.75rem; color: var(--muted); text-align: right; }
-
-  /* Checklist */
-  #checklist { margin-bottom: 16px; }
-
-  .check-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    margin-bottom: 8px;
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition: border-color 0.2s;
-  }
-
-  .check-item:hover { border-color: var(--gold); }
-  .check-item.checked { border-color: var(--green); opacity: 0.7; }
-
-  .check-box {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    border: 2px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    font-size: 11px;
-    transition: all 0.2s;
-  }
-
-  .check-item.checked .check-box {
-    background: var(--green);
-    border-color: var(--green);
-    color: white;
-  }
-
-  /* Atualização */
-  #update-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 0.75rem;
-    color: var(--muted);
-  }
-
-  #progress {
-    width: 80px;
-    height: 3px;
-    background: var(--border);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  #progress-bar {
-    height: 100%;
-    background: var(--gold);
-    border-radius: 2px;
-    width: 100%;
-    transition: width 1s linear;
-  }
-
-  .dot {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--green);
-    animation: pulse 2s infinite;
-    margin-right: 4px;
-  }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.3; }
-  }
-
-  /* Aviso de risco */
-  #risk-warning {
-    text-align: center;
-    font-size: 0.7rem;
-    color: var(--muted);
-    padding: 12px;
-    margin-top: 4px;
-  }
-
-  .loading { animation: shimmer 1.5s infinite; color: var(--muted) !important; }
-  @keyframes shimmer { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  /* SKELETON */
+  .sk { background:var(--surface2); border-radius:4px; animation:pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .sk-text { height:14px; width:60%; }
+  .sk-big { height:32px; width:80%; margin-top:6px; }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>⚡ XAUUSD RADAR</h1>
-  <div id="clock">--:--:--</div>
-</header>
-
-<!-- Semáforo Principal -->
-<div id="semaphore" class="yellow">
-  <div class="label" id="sem-label">Carregando...</div>
-  <div class="sublabel" id="sem-sub">Aguarde a primeira atualização</div>
+<div class="header">
+  <div class="logo">⚡ XAUUSD RADAR</div>
+  <div class="clock" id="clock">--:--:-- BRT</div>
 </div>
 
-<!-- Cards de dados -->
 <div class="grid">
-  <!-- Sessão -->
-  <div class="card" id="session-card">
-    <div class="card-label">📡 Sessão Atual</div>
-    <div class="session-info">
-      <div>
-        <div class="session-name" id="session-name" class="loading">Calculando...</div>
-        <div class="card-sub" id="session-warning"></div>
+
+  <!-- SEMÁFORO -->
+  <div class="card sem red full" id="semCard">
+    <div class="sem-label" id="semLabel">🔴 CARREGANDO...</div>
+    <div class="sem-sub" id="semSub">Aguarde</div>
+  </div>
+
+  <!-- PREÇO -->
+  <div class="card">
+    <div class="label">🥇 XAUUSD (USD/OZ)</div>
+    <div class="value" id="price">—</div>
+    <div class="sub" id="priceSub">—</div>
+  </div>
+
+  <!-- ADR -->
+  <div class="card">
+    <div class="label">📊 ADR DO DIA (RANGE)</div>
+    <div class="value" id="adr">—</div>
+    <div class="sub" id="adrSub">Range diário percorrido</div>
+  </div>
+
+  <!-- SESSÃO -->
+  <div class="card session-card full">
+    <div class="label">🕐 SESSÃO ATUAL</div>
+    <div class="value" id="session">—</div>
+    <div class="next-ev" id="nextEvent">—</div>
+  </div>
+
+  <!-- VIÉS DXY + US10Y → XAUUSD -->
+  <div class="card full" id="biasCard">
+    <div class="label">📈 VIÉS MACRO — DXY × US10Y → XAUUSD</div>
+    <div class="bias-grid">
+      <div class="bias-item">
+        <div class="bias-name">DXY</div>
+        <div class="bias-val" id="dxyPrice">—</div>
+        <div class="bias-pct" id="dxyPct">—</div>
       </div>
-      <div class="next-event" id="next-event"></div>
+      <div class="bias-item">
+        <div class="bias-name">US10Y</div>
+        <div class="bias-val" id="us10yPrice">—</div>
+        <div class="bias-pct" id="us10yPct">—</div>
+      </div>
+      <div class="bias-item">
+        <div class="bias-name">Força</div>
+        <div class="bias-val" id="biasForca">—</div>
+        <div class="bias-pct" id="biasMotivo" style="color:var(--gold)">—</div>
+      </div>
+    </div>
+    <div class="vies-box">
+      <div class="vies-label">VIÉS RESULTANTE XAUUSD</div>
+      <div class="vies-val" id="viesXau">⚪ AGUARDANDO DADOS</div>
+      <div class="vies-regime" id="viesRegime">—</div>
     </div>
   </div>
 
-  <!-- Preço do Ouro -->
-  <div class="card">
-    <div class="card-label">🥇 XAUUSD (USD/oz)</div>
-    <div class="card-value" id="gold-price" class="loading">—</div>
-    <div class="card-sub" id="gold-change"></div>
+  <!-- CALENDÁRIO ECONÔMICO -->
+  <div class="card full">
+    <div class="label">📅 CALENDÁRIO ECONÔMICO HOJE (USD — Alta/Média)</div>
+    <ul class="cal-list" id="calList">
+      <li class="cal-empty">Carregando eventos...</li>
+    </ul>
   </div>
 
-  <!-- ADR do Dia -->
-  <div class="card">
-    <div class="card-label">📊 ADR do Dia (Range)</div>
-    <div class="card-value" id="gold-adr" class="loading">—</div>
-    <div class="card-sub">Range diário percorrido</div>
+  <!-- CHECKLIST -->
+  <div class="card full">
+    <div class="label">✅ CHECKLIST PRÉ-ENTRADA</div>
+    <ul class="checklist" id="checklist">
+      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Calendário econômico verificado — sem dado vermelho próximo</li>
+      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>DXY e US10Y: direção identificada e alinhada com viés</li>
+      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Liquidez H4/H1 mapeada (PDH e PDL do dia anterior)</li>
+      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Estou dentro da janela permitida (09h00–12h30)</li>
+      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>4 confluências presentes antes de entrar (OB + Sweep + FVG + DXY)</li>
+      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Limite de stops do dia não atingido (máx. 2 stops)</li>
+    </ul>
+  </div>
+
+</div>
+
+<div class="footer">
+  <div class="progress-bar"><div class="progress-fill" id="progress" style="width:100%"></div></div>
+  <div class="footer-info">
+    <span>🟢 Atualizando a cada 5min</span>
+    <span id="lastUpdate">Última: --:--</span>
   </div>
 </div>
 
-<!-- Checklist Pré-Mercado -->
-<div id="checklist">
-  <div class="card-label" style="margin-bottom:10px; padding: 0 2px;">✅ CHECKLIST PRÉ-ENTRADA</div>
-
-  <div class="check-item" onclick="toggleCheck(this)">
-    <div class="check-box">✓</div>
-    <span>Calendário econômico verificado — sem dado vermelho próximo</span>
-  </div>
-  <div class="check-item" onclick="toggleCheck(this)">
-    <div class="check-box">✓</div>
-    <span>DXY e US10Y: direção identificada e alinhada com viés</span>
-  </div>
-  <div class="check-item" onclick="toggleCheck(this)">
-    <div class="check-box">✓</div>
-    <span>Liquidez H4/H1 mapeada (PDH e PDL do dia anterior)</span>
-  </div>
-  <div class="check-item" onclick="toggleCheck(this)">
-    <div class="check-box">✓</div>
-    <span>Estou dentro da janela permitida (09h00–12h30)</span>
-  </div>
-  <div class="check-item" onclick="toggleCheck(this)">
-    <div class="check-box">✓</div>
-    <span>4 confluências presentes antes de entrar (OB + Sweep + FVG + DXY)</span>
-  </div>
-  <div class="check-item" onclick="toggleCheck(this)">
-    <div class="check-box">✓</div>
-    <span>Limite de stops do dia não atingido (máx. 2 stops)</span>
-  </div>
-</div>
-
-<!-- Barra de atualização -->
-<div id="update-bar">
-  <span><span class="dot"></span> Atualizando a cada 5min</span>
-  <span id="last-update">—</span>
-  <div id="progress"><div id="progress-bar"></div></div>
-</div>
-
-<div id="risk-warning">
+<div class="disclaimer">
   ⚠️ Este painel é apenas contexto e disciplina — nunca um gatilho de entrada.<br>
   A decisão final é sua, baseada nas 4 confluências SMC.
 </div>
 
 <script>
-  const INTERVAL = 300000; // 5 minutos
-  let countdown = INTERVAL;
-  let progressInterval;
+const INTERVAL = 300000; // 5 minutos
+let countdown = INTERVAL;
+let progressInterval;
 
-  // Relógio local
-  function updateClock() {
-    const now = new Date();
-    const offset = -3; // GMT-3 Brasília
-    const brasilia = new Date(now.getTime() + (offset * 60 + now.getTimezoneOffset()) * 60000);
-    document.getElementById('clock').textContent =
-      brasilia.toTimeString().slice(0,8) + ' BRT';
-  }
-  setInterval(updateClock, 1000);
-  updateClock();
+// Relógio BRT
+function updateClock() {
+  const brt = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+  document.getElementById('clock').textContent =
+    brt.toTimeString().slice(0, 8) + ' BRT';
+}
+setInterval(updateClock, 1000);
+updateClock();
 
-  // Buscar dados do /api/radar
-  async function fetchRadar() {
-    try {
-      const r = await fetch('/api/radar');
-      if (!r.ok) throw new Error(r.status);
-      const data = await r.json();
-      updateUI(data);
-      document.getElementById('last-update').textContent =
-        'Última: ' + new Date().toTimeString().slice(0,5);
-    } catch (e) {
-      console.error('Erro ao buscar radar:', e);
-      // Em modo estático (GitHub Pages sem Vercel), calcular sessão localmente
-      updateSessionOnly();
-    }
-  }
+// Checklist
+function toggle(el) {
+  el.classList.toggle('checked');
+  // Reset ao novo ciclo de update
+}
 
-  function updateUI(data) {
+// Formatar hora BRT a partir de ISO string
+function toBRT(iso) {
+  if (!iso) return '--:--';
+  try {
+    return new Date(iso).toLocaleTimeString('pt-BR', {
+      hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo'
+    });
+  } catch { return '--:--'; }
+}
+
+// Cor de variação
+function pctColor(pct) {
+  const n = parseFloat(pct);
+  if (n > 0) return `<span class="up">▲ ${n}%</span>`;
+  if (n < 0) return `<span class="down">▼ ${Math.abs(n)}%</span>`;
+  return `<span>— 0%</span>`;
+}
+
+async function fetchRadar() {
+  try {
+    const r = await fetch('/api/radar');
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+
     // Semáforo
-    if (data.semaphore) {
-      const sem = document.getElementById('semaphore');
-      sem.className = data.semaphore.color;
-      document.getElementById('sem-label').textContent = data.semaphore.label;
-      document.getElementById('sem-sub').textContent = data.semaphore.sublabel;
+    const sem = d.semaphore || {};
+    const semCard = document.getElementById('semCard');
+    semCard.className = `card sem full ${sem.color || 'red'}`;
+    document.getElementById('semLabel').textContent = sem.label || '—';
+    document.getElementById('semSub').textContent   = sem.sublabel || '—';
+
+    // Preço
+    if (d.price) {
+      document.getElementById('price').textContent =
+        '$' + Number(d.price.price).toLocaleString('en-US', { minimumFractionDigits: 3 });
+      const chg = d.price.change_pct;
+      document.getElementById('priceSub').innerHTML = chg
+        ? (chg >= 0 ? `<span class="up">▲ ${chg}%</span>` : `<span class="down">▼ ${Math.abs(chg)}%</span>`)
+        : '—';
+    }
+
+    // ADR
+    if (d.price?.adr) {
+      document.getElementById('adr').textContent = '$' + d.price.adr;
     }
 
     // Sessão
-    if (data.session) {
-      document.getElementById('session-name').textContent = data.session.session || '—';
-      document.getElementById('session-warning').textContent = data.session.warning || '';
-      if (data.session.nextEvent) {
-        document.getElementById('next-event').innerHTML =
-          `Próximo evento:<br><strong>${data.session.nextEvent.label}</strong><br>${data.session.nextEvent.time}`;
-      }
+    if (d.session) {
+      document.getElementById('session').textContent = d.session.session || '—';
+      const ne = d.session.nextEvent;
+      document.getElementById('nextEvent').textContent = ne
+        ? `Próximo evento: ${ne.label} às ${ne.time}` : '';
     }
 
-    // Preço
-    if (data.price?.price) {
-      document.getElementById('gold-price').textContent = `$${data.price.price.toLocaleString('pt-BR', {minimumFractionDigits:2})}`;
-      const ch = data.price.change_pct;
-      const chEl = document.getElementById('gold-change');
-      chEl.textContent = ch != null ? `${ch > 0 ? '+' : ''}${ch.toFixed(2)}% no dia` : '';
-      chEl.className = 'card-sub ' + (ch > 0 ? 'up' : ch < 0 ? 'down' : 'neutral');
+    // Viés macro
+    if (d.bias) {
+      const { dxy, us10y, vies_xauusd, forca, motivo, regime } = d.bias;
 
-      if (data.price.adr) {
-        document.getElementById('gold-adr').textContent = `$${data.price.adr}`;
+      if (dxy) {
+        document.getElementById('dxyPrice').textContent = dxy.price || '—';
+        document.getElementById('dxyPct').innerHTML = pctColor(dxy.change_pct);
       }
+      if (us10y) {
+        document.getElementById('us10yPrice').textContent = (us10y.price || '—') + '%';
+        document.getElementById('us10yPct').innerHTML = pctColor(us10y.change_pct);
+      }
+      document.getElementById('biasForca').textContent   = forca   || '—';
+      document.getElementById('biasMotivo').textContent  = motivo  || '—';
+      document.getElementById('viesXau').textContent     = vies_xauusd || '⚪ —';
+      document.getElementById('viesRegime').textContent  = regime  || '—';
     }
-  }
 
-  // Fallback: calcular sessão sem API (para GitHub Pages puro)
-  function updateSessionOnly() {
-    const now = new Date();
-    const offset = -3;
-    const brasilia = new Date(now.getTime() + (offset * 60 + now.getTimezoneOffset()) * 60000);
-    const h = brasilia.getHours();
-    const m = brasilia.getMinutes();
-    const t = h + m / 60;
-
-    let session = '', isOp = false, warning = '', color = 'red';
-
-    if (t >= 9 && t < 12.5) {
-      session = '🏆 Overlap NY + Londres';
-      isOp = true;
-      color = 'green';
-      if ((h === 10 && m >= 25 && m <= 45)) warning = '📈 Abertura US30 ativa';
-    } else if (t >= 5 && t < 9) {
-      session = '🌅 Abertura Londres';
-      color = 'yellow';
-      warning = 'Monitorar — sem entrada ainda';
+    // Calendário
+    const calList = document.getElementById('calList');
+    if (d.calendar && d.calendar.length > 0) {
+      calList.innerHTML = d.calendar.map(e => `
+        <li class="cal-item ${e.impact === 'High' ? 'high' : 'medium'}">
+          <span class="impact-dot"></span>
+          <span class="cal-time">${toBRT(e.time)}</span>
+          <div class="cal-info">
+            <div class="cal-title">${e.title}</div>
+            <div class="cal-nums">
+              ${e.forecast ? `<span>Prev: <b>${e.forecast}</b></span>` : ''}
+              ${e.previous ? `<span>Ant: ${e.previous}</span>` : ''}
+              ${e.actual   ? `<span style="color:var(--green)">Real: <b>${e.actual}</b></span>` : ''}
+            </div>
+          </div>
+        </li>`).join('');
     } else {
-      session = '🔴 Fora de horário';
-      warning = 'Aguardar janela das 09h00';
+      calList.innerHTML = `<li class="cal-empty">✅ Sem eventos USD de alto impacto hoje</li>`;
     }
 
-    const sem = document.getElementById('semaphore');
-    sem.className = color;
-    document.getElementById('sem-label').textContent =
-      color === 'green' ? '✅ JANELA ABERTA' : color === 'yellow' ? '⚠️ ATENÇÃO' : '🔴 BLOQUEADO';
-    document.getElementById('sem-sub').textContent = warning || 'Verificar confluências';
-    document.getElementById('session-name').textContent = session;
-    document.getElementById('session-warning').textContent = warning;
-  }
+    // Última atualização
+    const now = new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+    document.getElementById('lastUpdate').textContent = `Última: ${now}`;
 
-  // Checklist
-  function toggleCheck(el) {
-    el.classList.toggle('checked');
-  }
-
-  // Progress bar
-  function startProgress() {
+    // Reset countdown
     countdown = INTERVAL;
-    clearInterval(progressInterval);
-    progressInterval = setInterval(() => {
-      countdown -= 1000;
-      const pct = (countdown / INTERVAL) * 100;
-      document.getElementById('progress-bar').style.width = pct + '%';
-      if (countdown <= 0) {
-        countdown = INTERVAL;
-        fetchRadar();
-      }
-    }, 1000);
-  }
 
-  // Init
-  fetchRadar();
-  startProgress();
+  } catch (err) {
+    console.error('Radar error:', err);
+    updateSessionOnly();
+  }
+}
+
+// Fallback estático (sessão local sem API)
+function updateSessionOnly() {
+  const brt = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+  const h = brt.getHours(), m = brt.getMinutes();
+  const t = h + m / 60;
+  const isOp = t >= 9 && t < 12.5;
+  const sem = document.getElementById('semCard');
+  sem.className = `card sem full ${isOp ? 'green' : 'red'}`;
+  document.getElementById('semLabel').textContent = isOp ? '✅ JANELA ABERTA' : '🔴 BLOQUEADO';
+  document.getElementById('semSub').textContent   = isOp ? 'Verificar confluências' : 'Janela encerrada — sem entradas';
+}
+
+// Progress bar
+function startProgress() {
+  clearInterval(progressInterval);
+  countdown = INTERVAL;
+  progressInterval = setInterval(() => {
+    countdown -= 1000;
+    const pct = Math.max(0, (countdown / INTERVAL) * 100);
+    document.getElementById('progress').style.width = pct + '%';
+    if (countdown <= 0) { clearInterval(progressInterval); fetchRadar().then(startProgress); }
+  }, 1000);
+}
+
+fetchRadar().then(startProgress);
 </script>
 </body>
 </html>
