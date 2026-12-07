@@ -41,7 +41,7 @@
   .session-card .value { font-size:16px; font-weight:600; }
   .next-ev { font-size:12px; color:var(--gold); margin-top:6px; }
 
-  /* VIÉS */
+  /* VIÉS MACRO */
   .bias-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
   .bias-item { background:var(--surface2); border-radius:8px; padding:10px 12px; }
   .bias-name { font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.6px; text-transform:uppercase; margin-bottom:4px; }
@@ -55,6 +55,56 @@
   .vies-box .vies-regime { font-size:12px; color:var(--muted); margin-top:4px; }
   .vies-box .vies-motivo { font-size:12px; color:var(--gold); margin-top:2px; }
 
+  /* SMC PANEL */
+  .smc-tf-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px; }
+  .smc-tf { background:var(--surface2); border-radius:8px; padding:10px 12px; text-align:center; }
+  .smc-tf-name { font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.8px; text-transform:uppercase; margin-bottom:6px; }
+  .smc-tf-val { font-size:17px; font-weight:800; }
+  .smc-tf-val.bull { color:var(--green); }
+  .smc-tf-val.bear { color:var(--red); }
+  .smc-tf-val.neutro { color:var(--muted); }
+
+  .smc-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+  .smc-box { background:var(--surface2); border-radius:8px; padding:12px; }
+  .smc-box-label { font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.7px; text-transform:uppercase; margin-bottom:4px; }
+  .smc-box-val { font-size:15px; font-weight:700; }
+  .smc-box-sub { font-size:11px; color:var(--muted); margin-top:3px; }
+
+  .smc-score { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .smc-score-side { background:var(--surface2); border-radius:8px; padding:12px; text-align:center; }
+  .smc-score-side.long-side { border:1px solid rgba(34,197,94,.25); }
+  .smc-score-side.short-side { border:1px solid rgba(239,68,68,.25); }
+  .smc-score-label { font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.8px; margin-bottom:6px; }
+  .smc-score-num { font-size:28px; font-weight:800; }
+  .smc-score-side.long-side .smc-score-num { color:var(--green); }
+  .smc-score-side.short-side .smc-score-num { color:var(--red); }
+  .smc-score-bar-wrap { height:6px; background:var(--border); border-radius:3px; margin-top:8px; overflow:hidden; }
+  .smc-score-bar { height:100%; border-radius:3px; transition:width .5s; }
+  .long-bar { background:var(--green); }
+  .short-bar { background:var(--red); }
+
+  .smc-confluencias { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; }
+  .conf-tag { font-size:11px; padding:3px 8px; border-radius:20px; font-weight:600; }
+  .conf-tag.bull { background:rgba(34,197,94,.15); color:var(--green); border:1px solid rgba(34,197,94,.3); }
+  .conf-tag.bear { background:rgba(239,68,68,.15); color:var(--red); border:1px solid rgba(239,68,68,.3); }
+  .conf-tag.neutral { background:rgba(100,116,139,.15); color:var(--muted); border:1px solid rgba(100,116,139,.3); }
+
+  .smc-vies-resultante { margin-top:12px; padding:14px; border-radius:8px; text-align:center; }
+  .smc-vies-resultante.long { background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.3); }
+  .smc-vies-resultante.short { background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3); }
+  .smc-vies-resultante.neutro { background:var(--surface2); border:1px solid var(--border); }
+  .smc-vies-txt { font-size:20px; font-weight:800; }
+  .smc-vies-resultante.long .smc-vies-txt { color:var(--green); }
+  .smc-vies-resultante.short .smc-vies-txt { color:var(--red); }
+  .smc-vies-resultante.neutro .smc-vies-txt { color:var(--muted); }
+  .smc-vies-alvo { font-size:12px; color:var(--gold); margin-top:4px; }
+  .smc-loading { font-size:13px; color:var(--muted); padding:16px; text-align:center; }
+
+  /* ZONA */
+  .zona-premio { color:var(--red); }
+  .zona-desconto { color:var(--green); }
+  .zona-eq { color:var(--yellow); }
+
   /* CALENDÁRIO */
   .cal-list { list-style:none; display:flex; flex-direction:column; gap:8px; }
   .cal-item { display:flex; align-items:flex-start; gap:12px; padding:10px 12px; background:var(--surface2); border-radius:8px; border-left:3px solid var(--border); }
@@ -64,7 +114,6 @@
   .cal-info { flex:1; }
   .cal-title { font-size:13px; font-weight:600; }
   .cal-nums { font-size:11px; color:var(--muted); margin-top:3px; display:flex; gap:12px; }
-  .cal-nums span { }
   .impact-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; margin-top:5px; }
   .high .impact-dot { background:var(--red); }
   .medium .impact-dot { background:var(--yellow); }
@@ -94,6 +143,9 @@
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
   .sk-text { height:14px; width:60%; }
   .sk-big { height:32px; width:80%; margin-top:6px; }
+
+  /* DIVIDER */
+  .smc-divider { border:none; border-top:1px solid var(--border); margin:12px 0; }
 </style>
 </head>
 <body>
@@ -132,7 +184,7 @@
     <div class="next-ev" id="nextEvent">—</div>
   </div>
 
-  <!-- VIÉS DXY + US10Y → XAUUSD -->
+  <!-- VIÉS MACRO DXY + US10Y -->
   <div class="card full" id="biasCard">
     <div class="label">📈 VIÉS MACRO — DXY × US10Y → XAUUSD</div>
     <div class="bias-grid">
@@ -159,6 +211,87 @@
     </div>
   </div>
 
+  <!-- PAINEL SMC -->
+  <div class="card full">
+    <div class="label">🧠 PAINEL SMC — SMART MONEY CONCEPTS</div>
+
+    <!-- Viés por Timeframe -->
+    <div class="smc-tf-grid">
+      <div class="smc-tf">
+        <div class="smc-tf-name">D1</div>
+        <div class="smc-tf-val neutro" id="smcD1">—</div>
+      </div>
+      <div class="smc-tf">
+        <div class="smc-tf-name">H4</div>
+        <div class="smc-tf-val neutro" id="smcH4">—</div>
+      </div>
+      <div class="smc-tf">
+        <div class="smc-tf-name">H1</div>
+        <div class="smc-tf-val neutro" id="smcH1">—</div>
+      </div>
+    </div>
+
+    <!-- MTF e Zona -->
+    <div class="smc-row">
+      <div class="smc-box">
+        <div class="smc-box-label">📡 MTF Convergência</div>
+        <div class="smc-box-val" id="smcMtf">—</div>
+        <div class="smc-box-sub" id="smcMtfSub">Alinhamento entre timeframes</div>
+      </div>
+      <div class="smc-box">
+        <div class="smc-box-label">📐 Zona de Preço</div>
+        <div class="smc-box-val" id="smcZona">—</div>
+        <div class="smc-box-sub" id="smcZonaSub">Fibonacci 50% EQ</div>
+      </div>
+    </div>
+
+    <!-- Score de Confluências -->
+    <div class="smc-score">
+      <div class="smc-score-side long-side">
+        <div class="smc-score-label">🟢 LONG</div>
+        <div class="smc-score-num" id="scoreLong">0</div>
+        <div style="font-size:11px;color:var(--muted)" id="scoreLongMax">/9</div>
+        <div class="smc-score-bar-wrap">
+          <div class="smc-score-bar long-bar" id="barLong" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="smc-score-side short-side">
+        <div class="smc-score-label">🔴 SHORT</div>
+        <div class="smc-score-num" id="scoreShort">0</div>
+        <div style="font-size:11px;color:var(--muted)" id="scoreShortMax">/9</div>
+        <div class="smc-score-bar-wrap">
+          <div class="smc-score-bar short-bar" id="barShort" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tags de confluências -->
+    <div class="smc-confluencias" id="smcTags"></div>
+
+    <!-- Viés SMC resultante -->
+    <div class="smc-vies-resultante neutro" id="smcViesBox">
+      <div class="smc-vies-txt" id="smcViesTxt">🔄 CARREGANDO SMC...</div>
+      <div class="smc-vies-alvo" id="smcAlvo"></div>
+    </div>
+
+    <!-- Detalhes de confluências -->
+    <hr class="smc-divider">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px" id="smcDetails">
+      <div class="smc-box">
+        <div class="smc-box-label">FVG</div>
+        <div class="smc-box-val" id="smcFvg">—</div>
+      </div>
+      <div class="smc-box">
+        <div class="smc-box-label">Order Block</div>
+        <div class="smc-box-val" id="smcOb">—</div>
+      </div>
+      <div class="smc-box">
+        <div class="smc-box-label">Sweep</div>
+        <div class="smc-box-val" id="smcSweep">—</div>
+      </div>
+    </div>
+  </div>
+
   <!-- CALENDÁRIO ECONÔMICO -->
   <div class="card full">
     <div class="label">📅 CALENDÁRIO ECONÔMICO HOJE (USD — Alta/Média)</div>
@@ -167,15 +300,17 @@
     </ul>
   </div>
 
-  <!-- CHECKLIST -->
+  <!-- CHECKLIST SMC PRÉ-ENTRADA -->
   <div class="card full">
-    <div class="label">✅ CHECKLIST PRÉ-ENTRADA</div>
+    <div class="label">✅ CHECKLIST SMC PRÉ-ENTRADA</div>
     <ul class="checklist" id="checklist">
       <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Calendário econômico verificado — sem dado vermelho próximo</li>
-      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>DXY e US10Y: direção identificada e alinhada com viés</li>
-      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Liquidez H4/H1 mapeada (PDH e PDL do dia anterior)</li>
-      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Estou dentro da janela permitida (09h00–12h30)</li>
-      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>4 confluências presentes antes de entrar (OB + Sweep + FVG + DXY)</li>
+      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>D1 e H4 viés alinhados (MTF convergente)</li>
+      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Zona de preço confirmada (Prêmio → SHORT / Desconto → LONG)</li>
+      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Sweep de liquidez identificado (BSL / SSL) em H1</li>
+      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Order Block ou FVG presente no ponto de entrada</li>
+      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Estou dentro da janela permitida (09h00–12h30 BRT)</li>
+      <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Score SMC ≥ 4/9 — confluências suficientes</li>
       <li onclick="toggle(this)"><span class="check-box"><span class="check-mark">✓</span></span>Limite de stops do dia não atingido (máx. 2 stops)</li>
     </ul>
   </div>
@@ -191,8 +326,8 @@
 </div>
 
 <div class="disclaimer">
-  ⚠️ Este painel é apenas contexto e disciplina — nunca um gatilho de entrada.<br>
-  A decisão final é sua, baseada nas 4 confluências SMC.
+  ⚠️ Este painel é contexto e disciplina — nunca um gatilho automático de entrada.<br>
+  A decisão final é sua, baseada nas confluências SMC confirmadas no gráfico.
 </div>
 
 <script>
@@ -203,25 +338,19 @@ let progressInterval;
 // Relógio BRT
 function updateClock() {
   const brt = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
-  document.getElementById('clock').textContent =
-    brt.toTimeString().slice(0, 8) + ' BRT';
+  document.getElementById('clock').textContent = brt.toTimeString().slice(0, 8) + ' BRT';
 }
 setInterval(updateClock, 1000);
 updateClock();
 
 // Checklist
-function toggle(el) {
-  el.classList.toggle('checked');
-  // Reset ao novo ciclo de update
-}
+function toggle(el) { el.classList.toggle('checked'); }
 
-// Formatar hora BRT a partir de ISO string
+// Hora BRT a partir de ISO
 function toBRT(iso) {
   if (!iso) return '--:--';
   try {
-    return new Date(iso).toLocaleTimeString('pt-BR', {
-      hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo'
-    });
+    return new Date(iso).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', timeZone:'America/Sao_Paulo' });
   } catch { return '--:--'; }
 }
 
@@ -233,6 +362,7 @@ function pctColor(pct) {
   return `<span>— 0%</span>`;
 }
 
+// ─── RADAR (macro) ────────────────────────────────────────────────────────────
 async function fetchRadar() {
   try {
     const r = await fetch('/api/radar');
@@ -243,36 +373,31 @@ async function fetchRadar() {
     const sem = d.semaphore || {};
     const semCard = document.getElementById('semCard');
     semCard.className = `card sem full ${sem.color || 'red'}`;
-    document.getElementById('semLabel').textContent = sem.label || '—';
+    document.getElementById('semLabel').textContent = sem.label    || '—';
     document.getElementById('semSub').textContent   = sem.sublabel || '—';
 
     // Preço
     if (d.price) {
       document.getElementById('price').textContent =
-        '$' + Number(d.price.price).toLocaleString('en-US', { minimumFractionDigits: 3 });
+        '$' + Number(d.price.price).toLocaleString('en-US', { minimumFractionDigits: 2 });
       const chg = d.price.change_pct;
       document.getElementById('priceSub').innerHTML = chg
-        ? (chg >= 0 ? `<span class="up">▲ ${chg}%</span>` : `<span class="down">▼ ${Math.abs(chg)}%</span>`)
-        : '—';
+        ? (chg >= 0 ? `<span class="up">▲ ${chg}%</span>` : `<span class="down">▼ ${Math.abs(chg)}%</span>`) : '—';
     }
 
     // ADR
-    if (d.price?.adr) {
-      document.getElementById('adr').textContent = '$' + d.price.adr;
-    }
+    if (d.price?.adr) document.getElementById('adr').textContent = '$' + d.price.adr;
 
     // Sessão
     if (d.session) {
       document.getElementById('session').textContent = d.session.session || '—';
       const ne = d.session.nextEvent;
-      document.getElementById('nextEvent').textContent = ne
-        ? `Próximo evento: ${ne.label} às ${ne.time}` : '';
+      document.getElementById('nextEvent').textContent = ne ? `Próximo evento: ${ne.label} às ${ne.time}` : '';
     }
 
     // Viés macro
     if (d.bias) {
       const { dxy, us10y, vies_xauusd, forca, motivo, regime } = d.bias;
-
       if (dxy) {
         document.getElementById('dxyPrice').textContent = dxy.price || '—';
         document.getElementById('dxyPct').innerHTML = pctColor(dxy.change_pct);
@@ -281,10 +406,10 @@ async function fetchRadar() {
         document.getElementById('us10yPrice').textContent = (us10y.price || '—') + '%';
         document.getElementById('us10yPct').innerHTML = pctColor(us10y.change_pct);
       }
-      document.getElementById('biasForca').textContent   = forca   || '—';
-      document.getElementById('biasMotivo').textContent  = motivo  || '—';
-      document.getElementById('viesXau').textContent     = vies_xauusd || '⚪ —';
-      document.getElementById('viesRegime').textContent  = regime  || '—';
+      document.getElementById('biasForca').textContent  = forca       || '—';
+      document.getElementById('biasMotivo').textContent = motivo      || '—';
+      document.getElementById('viesXau').textContent    = vies_xauusd || '⚪ —';
+      document.getElementById('viesRegime').textContent = regime      || '—';
     }
 
     // Calendário
@@ -307,20 +432,105 @@ async function fetchRadar() {
       calList.innerHTML = `<li class="cal-empty">✅ Sem eventos USD de alto impacto hoje</li>`;
     }
 
-    // Última atualização
-    const now = new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
-    document.getElementById('lastUpdate').textContent = `Última: ${now}`;
-
-    // Reset countdown
+    document.getElementById('lastUpdate').textContent =
+      `Última: ${new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' })}`;
     countdown = INTERVAL;
-
   } catch (err) {
     console.error('Radar error:', err);
     updateSessionOnly();
   }
 }
 
-// Fallback estático (sessão local sem API)
+// ─── SMC PANEL ────────────────────────────────────────────────────────────────
+async function fetchSMC() {
+  try {
+    const r = await fetch('/api/smc');
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+
+    // Viés por timeframe
+    const tfs = d.timeframes || {};
+    ['D1','H4','H1'].forEach(tf => {
+      const el = document.getElementById('smc' + tf);
+      if (!el) return;
+      const v = tfs[tf] || 'NEUTRO';
+      el.textContent = v;
+      el.className = `smc-tf-val ${v === 'BULL' ? 'bull' : v === 'BEAR' ? 'bear' : 'neutro'}`;
+    });
+
+    // MTF
+    const mtf = d.mtf || '—';
+    const mtfEl = document.getElementById('smcMtf');
+    if (mtf.includes('BULL')) { mtfEl.style.color = 'var(--green)'; }
+    else if (mtf.includes('BEAR')) { mtfEl.style.color = 'var(--red)'; }
+    else { mtfEl.style.color = 'var(--yellow)'; }
+    mtfEl.textContent = mtf;
+
+    // Zona
+    const zone = d.zone || {};
+    const zonaEl = document.getElementById('smcZona');
+    const zonaSub = document.getElementById('smcZonaSub');
+    zonaEl.textContent = zone.zone || '—';
+    zonaEl.className = `smc-box-val ${zone.zone === 'PRÊMIO' ? 'zona-premio' : zone.zone === 'DESCONTO' ? 'zona-desconto' : 'zona-eq'}`;
+    if (zone.eq && zone.pct) {
+      zonaSub.textContent = `EQ: $${zone.eq} | Fib: ${zone.pct}%`;
+    }
+
+    // Score
+    const conf = d.confluencias || {};
+    const sL = conf.scoreLong || 0;
+    const sS = conf.scoreShort || 0;
+    const max = conf.totalMax || 9;
+    document.getElementById('scoreLong').textContent  = sL;
+    document.getElementById('scoreShort').textContent = sS;
+    document.getElementById('scoreLongMax').textContent  = `/${max}`;
+    document.getElementById('scoreShortMax').textContent = `/${max}`;
+    document.getElementById('barLong').style.width  = Math.round(sL / max * 100) + '%';
+    document.getElementById('barShort').style.width = Math.round(sS / max * 100) + '%';
+
+    // Tags
+    const tags = conf.lista || [];
+    document.getElementById('smcTags').innerHTML = tags.map(t => {
+      const isBull = t.includes('BULL') || t.includes('LONG') || t.includes('DESCONTO');
+      const isBear = t.includes('BEAR') || t.includes('SHORT') || t.includes('PRÊMIO');
+      return `<span class="conf-tag ${isBull ? 'bull' : isBear ? 'bear' : 'neutral'}">${t}</span>`;
+    }).join('');
+
+    // Detalhes
+    const fvg = conf.fvg;
+    document.getElementById('smcFvg').textContent = fvg ? fvg.type + (fvg.gap ? ` (${fvg.gap})` : '') : 'Sem FVG';
+    document.getElementById('smcFvg').style.color = fvg
+      ? (fvg.type.includes('BULL') ? 'var(--green)' : 'var(--red)') : 'var(--muted)';
+
+    const ob = conf.ob;
+    document.getElementById('smcOb').textContent = ob ? ob.type + (ob.level ? ` @ ${ob.level}` : '') : 'Sem OB';
+    document.getElementById('smcOb').style.color = ob
+      ? (ob.type.includes('BULL') ? 'var(--green)' : 'var(--red)') : 'var(--muted)';
+
+    const sweep = conf.sweep;
+    document.getElementById('smcSweep').textContent = sweep ? sweep.type : 'Sem Sweep';
+    document.getElementById('smcSweep').style.color = sweep
+      ? (sweep.type.includes('SSL') ? 'var(--green)' : 'var(--red)') : 'var(--muted)';
+
+    // Viés SMC resultante
+    const vies = d.viesSMC || 'NEUTRO';
+    const viesBox = document.getElementById('smcViesBox');
+    const viesTxt = document.getElementById('smcViesTxt');
+    viesBox.className = `smc-vies-resultante ${vies === 'LONG' ? 'long' : vies === 'SHORT' ? 'short' : 'neutro'}`;
+    if (vies === 'LONG')       viesTxt.textContent = `📈 SETUP LONG — ${sL}/${max} confluências`;
+    else if (vies === 'SHORT') viesTxt.textContent = `📉 SETUP SHORT — ${sS}/${max} confluências`;
+    else                        viesTxt.textContent = `⚠️ NEUTRO — Score insuficiente`;
+
+    const alvoEl = document.getElementById('smcAlvo');
+    alvoEl.textContent = d.alvo ? `Alvo estimado H1: $${d.alvo}` : '';
+
+  } catch (err) {
+    console.error('SMC error:', err);
+    document.getElementById('smcViesTxt').textContent = '⚠️ Erro ao carregar dados SMC';
+  }
+}
+
+// Fallback estático (sem API)
 function updateSessionOnly() {
   const brt = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
   const h = brt.getHours(), m = brt.getMinutes();
@@ -340,11 +550,15 @@ function startProgress() {
     countdown -= 1000;
     const pct = Math.max(0, (countdown / INTERVAL) * 100);
     document.getElementById('progress').style.width = pct + '%';
-    if (countdown <= 0) { clearInterval(progressInterval); fetchRadar().then(startProgress); }
+    if (countdown <= 0) {
+      clearInterval(progressInterval);
+      Promise.all([fetchRadar(), fetchSMC()]).then(startProgress);
+    }
   }, 1000);
 }
 
-fetchRadar().then(startProgress);
+// Boot
+Promise.all([fetchRadar(), fetchSMC()]).then(startProgress);
 </script>
 </body>
 </html>
