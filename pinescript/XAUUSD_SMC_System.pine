@@ -63,20 +63,16 @@ sess_color     = input.color(color.new(#4CAF50, 92), "Cor da Sessão", group=grp
 // 2. FUNÇÕES AUXILIARES
 // ══════════════════════════════════════════════
 
-// Swing High / Low
 swingHigh(len) =>
     ta.pivothigh(high, len, len)
 
 swingLow(len) =>
     ta.pivotlow(low, len, len)
 
-// ATR para filtros
-atr14 = ta.atr(14)
-
 // ══════════════════════════════════════════════
 // 3. SESSÃO OPERACIONAL (09h00–12h30 BRT = 12h00–15h30 UTC)
 // ══════════════════════════════════════════════
-sess_in = time(timeframe.period, "1200-1530:23456") // UTC (BRT+3)
+sess_in = time(timeframe.period, "1200-1530:23456")
 bgcolor(sess_show and sess_in ? sess_color : na, title="Janela Operacional BRT")
 
 // ══════════════════════════════════════════════
@@ -84,100 +80,65 @@ bgcolor(sess_show and sess_in ? sess_color : na, title="Janela Operacional BRT")
 // ══════════════════════════════════════════════
 var float lastHH = na
 var float lastLL = na
-var float prevHH = na
-var float prevLL = na
-var int   trend  = 0  // 1=bullish, -1=bearish
+var int   trend  = 0
 
 ph = swingHigh(struct_len)
 pl = swingLow(struct_len)
 
-// Atualiza HH / LL
 if not na(ph)
     if na(lastHH) or ph > lastHH
-        prevHH := lastHH
         lastHH := ph
     if not na(lastLL) and ph > lastHH[1]
         trend := 1
 
 if not na(pl)
     if na(lastLL) or pl < lastLL
-        prevLL := lastLL
         lastLL := pl
     if not na(lastHH) and pl < lastLL[1]
         trend := -1
 
-// BOS Bullish: fecha acima do último HH com tendência bearish anterior
-bos_bull = struct_show and close > lastHH[1] and trend == -1 and not na(lastHH)
-// BOS Bearish: fecha abaixo do último LL com tendência bullish anterior
-bos_bear = struct_show and close < lastLL[1] and trend == 1  and not na(lastLL)
+bos_bull  = struct_show and not na(lastHH) and close > lastHH[1] and trend == -1
+bos_bear  = struct_show and not na(lastLL) and close < lastLL[1] and trend == 1
+choch_bull = struct_show and not na(lastHH) and trend == -1 and close > lastHH[1] and not bos_bull
+choch_bear = struct_show and not na(lastLL) and trend == 1  and close < lastLL[1] and not bos_bear
 
-// CHoCH: quebra contra a tendência atual
-choch_bull = struct_show and trend == -1 and close > lastHH[1] and not na(lastHH)
-choch_bear = struct_show and trend == 1  and close < lastLL[1] and not na(lastLL)
-
-// Desenha BOS
 if bos_bull
-    line.new(bar_index - struct_len, lastHH[1], bar_index, lastHH[1],
-             color=bos_color, width=2, style=line.style_dashed)
-    label.new(bar_index, lastHH[1], "BOS ▲", style=label.style_label_up,
-              color=bos_color, textcolor=color.white, size=size.small)
+    line.new(bar_index - struct_len, lastHH[1], bar_index, lastHH[1], color=bos_color, width=2, style=line.style_dashed)
+    label.new(bar_index, lastHH[1], "BOS ▲", style=label.style_label_up, color=bos_color, textcolor=color.white, size=size.small)
     trend := 1
 
 if bos_bear
-    line.new(bar_index - struct_len, lastLL[1], bar_index, lastLL[1],
-             color=bos_color, width=2, style=line.style_dashed)
-    label.new(bar_index, lastLL[1], "BOS ▼", style=label.style_label_down,
-              color=bos_color, textcolor=color.white, size=size.small)
+    line.new(bar_index - struct_len, lastLL[1], bar_index, lastLL[1], color=bos_color, width=2, style=line.style_dashed)
+    label.new(bar_index, lastLL[1], "BOS ▼", style=label.style_label_down, color=bos_color, textcolor=color.white, size=size.small)
     trend := -1
 
-// Desenha CHoCH (separado de BOS para não duplicar)
-var bool choch_drawn = false
-if choch_bull and not bos_bull
-    line.new(bar_index - struct_len, lastHH[1], bar_index, lastHH[1],
-             color=choch_color, width=2, style=line.style_dotted)
-    label.new(bar_index, high, "CHoCH ▲", style=label.style_label_up,
-              color=choch_color, textcolor=color.white, size=size.small)
+if choch_bull
+    line.new(bar_index - struct_len, lastHH[1], bar_index, lastHH[1], color=choch_color, width=2, style=line.style_dotted)
+    label.new(bar_index, high, "CHoCH ▲", style=label.style_label_up, color=choch_color, textcolor=color.white, size=size.small)
 
-if choch_bear and not bos_bear
-    line.new(bar_index - struct_len, lastLL[1], bar_index, lastLL[1],
-             color=choch_color, width=2, style=line.style_dotted)
-    label.new(bar_index, low, "CHoCH ▼", style=label.style_label_down,
-              color=choch_color, textcolor=color.white, size=size.small)
+if choch_bear
+    line.new(bar_index - struct_len, lastLL[1], bar_index, lastLL[1], color=choch_color, width=2, style=line.style_dotted)
+    label.new(bar_index, low, "CHoCH ▼", style=label.style_label_down, color=choch_color, textcolor=color.white, size=size.small)
 
 // ══════════════════════════════════════════════
 // 5. ORDER BLOCKS
 // ══════════════════════════════════════════════
-// Bullish OB: última vela de baixa antes de um BOS bullish
-// Bearish OB: última vela de alta antes de um BOS bearish
-
 var box[] bull_obs = array.new_box()
 var box[] bear_obs = array.new_box()
 
-// Bullish OB — vela bearish que precede movimento bullish forte (BOS up)
 if ob_show and bos_bull
-    // Procura a última vela bearish nos últimos N candles
     for i = 1 to 5
-        if close[i] < open[i]  // vela de baixa
-            ob_box = box.new(bar_index - i, high[i], bar_index + ob_extend, low[i],
-                             border_color=color.new(#2196F3, 20),
-                             bgcolor=ob_bull_color,
-                             text="OB Bull", text_color=color.white,
-                             text_size=size.tiny)
+        if close[i] < open[i]
+            ob_box = box.new(bar_index - i, high[i], bar_index + ob_extend, low[i], border_color=color.new(#2196F3, 20), bgcolor=ob_bull_color, text="OB Bull", text_color=color.white, text_size=size.tiny)
             array.push(bull_obs, ob_box)
-            // Limita quantidade
             if array.size(bull_obs) > ob_max
                 box.delete(array.shift(bull_obs))
             break
 
-// Bearish OB — vela bullish que precede movimento bearish forte (BOS down)
 if ob_show and bos_bear
     for i = 1 to 5
-        if close[i] > open[i]  // vela de alta
-            ob_box = box.new(bar_index - i, high[i], bar_index + ob_extend, low[i],
-                             border_color=color.new(#F44336, 20),
-                             bgcolor=ob_bear_color,
-                             text="OB Bear", text_color=color.white,
-                             text_size=size.tiny)
+        if close[i] > open[i]
+            ob_box = box.new(bar_index - i, high[i], bar_index + ob_extend, low[i], border_color=color.new(#F44336, 20), bgcolor=ob_bear_color, text="OB Bear", text_color=color.white, text_size=size.tiny)
             array.push(bear_obs, ob_box)
             if array.size(bear_obs) > ob_max
                 box.delete(array.shift(bear_obs))
@@ -186,9 +147,6 @@ if ob_show and bos_bear
 // ══════════════════════════════════════════════
 // 6. FAIR VALUE GAPS (FVG)
 // ══════════════════════════════════════════════
-// FVG Bullish: low[0] > high[2] (gap entre vela 1 e 3)
-// FVG Bearish: high[0] < low[2]
-
 var box[] bull_fvgs = array.new_box()
 var box[] bear_fvgs = array.new_box()
 
@@ -196,21 +154,13 @@ fvg_bull = fvg_show and low > high[2] and (low - high[2]) >= fvg_min_size
 fvg_bear = fvg_show and high < low[2] and (low[2] - high) >= fvg_min_size
 
 if fvg_bull
-    fvg_box = box.new(bar_index - 2, low, bar_index + ob_extend, high[2],
-                      border_color=color.new(#FFEB3B, 20),
-                      bgcolor=fvg_bull_color,
-                      text="FVG ▲", text_color=color.black,
-                      text_size=size.tiny)
+    fvg_box = box.new(bar_index - 2, low, bar_index + ob_extend, high[2], border_color=color.new(#FFEB3B, 20), bgcolor=fvg_bull_color, text="FVG ▲", text_color=color.black, text_size=size.tiny)
     array.push(bull_fvgs, fvg_box)
     if array.size(bull_fvgs) > 5
         box.delete(array.shift(bull_fvgs))
 
 if fvg_bear
-    fvg_box = box.new(bar_index - 2, low[2], bar_index + ob_extend, high,
-                      border_color=color.new(#FF9800, 20),
-                      bgcolor=fvg_bear_color,
-                      text="FVG ▼", text_color=color.black,
-                      text_size=size.tiny)
+    fvg_box = box.new(bar_index - 2, low[2], bar_index + ob_extend, high, border_color=color.new(#FF9800, 20), bgcolor=fvg_bear_color, text="FVG ▼", text_color=color.black, text_size=size.tiny)
     array.push(bear_fvgs, fvg_box)
     if array.size(bear_fvgs) > 5
         box.delete(array.shift(bear_fvgs))
@@ -218,141 +168,107 @@ if fvg_bear
 // ══════════════════════════════════════════════
 // 7. LIQUIDEZ — PDH / PDL / Equal Highs / Lows
 // ══════════════════════════════════════════════
-
-// Previous Day High / Low
 pdh = request.security(syminfo.tickerid, "D", high[1], lookahead=barmerge.lookahead_on)
 pdl = request.security(syminfo.tickerid, "D", low[1],  lookahead=barmerge.lookahead_on)
-pwh = request.security(syminfo.tickerid, "W", high[1], lookahead=barmerge.lookahead_on)
-pwl = request.security(syminfo.tickerid, "W", low[1],  lookahead=barmerge.lookahead_on)
 
-// Desenha PDH / PDL
 if liq_show and barstate.islast
-    line.new(bar_index - liq_lookback, pdh, bar_index + 10, pdh,
-             color=liq_bear_color, width=1, style=line.style_dashed,
-             extend=extend.none)
-    label.new(bar_index + 5, pdh, "PDH", style=label.style_label_left,
-              color=liq_bear_color, textcolor=color.white, size=size.tiny)
+    line.new(bar_index - liq_lookback, pdh, bar_index + 10, pdh, color=liq_bear_color, width=1, style=line.style_dashed)
+    label.new(bar_index + 5, pdh, "PDH", style=label.style_label_left, color=liq_bear_color, textcolor=color.white, size=size.tiny)
+    line.new(bar_index - liq_lookback, pdl, bar_index + 10, pdl, color=liq_bull_color, width=1, style=line.style_dashed)
+    label.new(bar_index + 5, pdl, "PDL", style=label.style_label_left, color=liq_bull_color, textcolor=color.white, size=size.tiny)
 
-    line.new(bar_index - liq_lookback, pdl, bar_index + 10, pdl,
-             color=liq_bull_color, width=1, style=line.style_dashed,
-             extend=extend.none)
-    label.new(bar_index + 5, pdl, "PDL", style=label.style_label_left,
-              color=liq_bull_color, textcolor=color.white, size=size.tiny)
-
-// Equal Highs / Equal Lows (tolerância de 0.1%)
+// Equal Highs / Equal Lows
 eq_tol = close * 0.001
+var float prev_ph2 = na
+var float prev_pl2 = na
 ph2 = swingHigh(struct_len)
 pl2 = swingLow(struct_len)
 
-var float prev_ph = na
-var float prev_pl = na
-
 if not na(ph2)
-    if not na(prev_ph) and math.abs(ph2 - prev_ph) <= eq_tol
-        if liq_show
-            line.new(bar_index - struct_len * 2, ph2, bar_index + 5, ph2,
-                     color=liq_bear_color, width=2, style=line.style_dotted)
-            label.new(bar_index, ph2, "EQH 🎯", style=label.style_label_down,
-                      color=liq_bear_color, textcolor=color.white, size=size.tiny)
-    prev_ph := ph2
+    if not na(prev_ph2) and math.abs(ph2 - prev_ph2) <= eq_tol and liq_show
+        line.new(bar_index - struct_len * 2, ph2, bar_index + 5, ph2, color=liq_bear_color, width=2, style=line.style_dotted)
+        label.new(bar_index, ph2, "EQH 🎯", style=label.style_label_down, color=liq_bear_color, textcolor=color.white, size=size.tiny)
+    prev_ph2 := ph2
 
 if not na(pl2)
-    if not na(prev_pl) and math.abs(pl2 - prev_pl) <= eq_tol
-        if liq_show
-            line.new(bar_index - struct_len * 2, pl2, bar_index + 5, pl2,
-                     color=liq_bull_color, width=2, style=line.style_dotted)
-            label.new(bar_index, pl2, "EQL 🎯", style=label.style_label_up,
-                      color=liq_bull_color, textcolor=color.white, size=size.tiny)
-    prev_pl := pl2
+    if not na(prev_pl2) and math.abs(pl2 - prev_pl2) <= eq_tol and liq_show
+        line.new(bar_index - struct_len * 2, pl2, bar_index + 5, pl2, color=liq_bull_color, width=2, style=line.style_dotted)
+        label.new(bar_index, pl2, "EQL 🎯", style=label.style_label_up, color=liq_bull_color, textcolor=color.white, size=size.tiny)
+    prev_pl2 := pl2
 
 // ══════════════════════════════════════════════
 // 8. SWEEPS DE LIQUIDEZ
 // ══════════════════════════════════════════════
-// Sweep bullish: wick abaixo do PDL / EQL e fecha acima
-// Sweep bearish: wick acima do PDH / EQH e fecha abaixo
-
 sweep_bull = sweep_show and low < pdl and close > pdl
 sweep_bear = sweep_show and high > pdh and close < pdh
 
 if sweep_bull
-    label.new(bar_index, low, "SWEEP SSL ⚡", style=label.style_label_up,
-              color=#4CAF50, textcolor=color.white, size=size.small)
+    label.new(bar_index, low, "SWEEP SSL ⚡", style=label.style_label_up, color=#4CAF50, textcolor=color.white, size=size.small)
 
 if sweep_bear
-    label.new(bar_index, high, "SWEEP BSL ⚡", style=label.style_label_down,
-              color=#F44336, textcolor=color.white, size=size.small)
+    label.new(bar_index, high, "SWEEP BSL ⚡", style=label.style_label_down, color=#F44336, textcolor=color.white, size=size.small)
 
 // ══════════════════════════════════════════════
 // 9. SCORE DE CONFLUÊNCIAS
 // ══════════════════════════════════════════════
-// Conta quantas confluências estão presentes na barra atual
-score = 0
 score_bull = 0
 score_bear = 0
 
-// Viés de tendência
 if trend == 1
     score_bull += 1
 else if trend == -1
     score_bear += 1
 
-// BOS confirmado
 if bos_bull
     score_bull += 1
 if bos_bear
     score_bear += 1
 
-// CHoCH confirmado
 if choch_bull
     score_bull += 1
 if choch_bear
     score_bear += 1
 
-// FVG presente
 if fvg_bull
     score_bull += 1
 if fvg_bear
     score_bear += 1
 
-// Sweep presente
 if sweep_bull
     score_bull += 1
 if sweep_bear
     score_bear += 1
 
-score := math.max(score_bull, score_bear)
+score = math.max(score_bull, score_bear)
 
 // ══════════════════════════════════════════════
 // 10. CALCULADORA DE LOTE
 // ══════════════════════════════════════════════
 risk_usd    = account_size * (risk_pct / 100)
 lot_size    = risk_usd / (stop_pts * (pip_value_std / 100))
-lot_display = math.round(lot_size * 100) / 100  // 2 casas
+lot_display = math.round(lot_size * 100) / 100
 
 // ══════════════════════════════════════════════
 // 11. PAINEL DE CONFLUÊNCIAS + CALCULADORA
 // ══════════════════════════════════════════════
+
+// Posição do painel (calculada fora do if)
+panel_position = panel_pos == "top_right"    ? position.top_right :
+                 panel_pos == "top_left"     ? position.top_left  :
+                 panel_pos == "bottom_right" ? position.bottom_right :
+                                               position.bottom_left
+
+var table panel = table.new(panel_position, 2, 16, bgcolor=color.new(#0D1117, 10), border_color=color.new(#30363D, 50), border_width=1, frame_color=color.new(#58A6FF, 50), frame_width=1)
+
 if panel_show and barstate.islast
-    // Define posição
-    var table panel = table.new(
-         position = panel_pos == "top_right"     ? position.top_right :
-                    panel_pos == "top_left"      ? position.top_left  :
-                    panel_pos == "bottom_right"  ? position.bottom_right :
-                                                   position.bottom_left,
-         columns=2, rows=16,
-         bgcolor=color.new(#0D1117, 10),
-         border_color=color.new(#30363D, 50),
-         border_width=1, frame_color=color.new(#58A6FF, 50), frame_width=1)
 
     // Header
-    table.cell(panel, 0, 0, "⚡ SMC SYSTEM", text_color=#58A6FF,
-               text_size=size.small, bgcolor=color.new(#161B22, 10), text_halign=text.align_center)
-    table.cell(panel, 1, 0, "XAUUSD", text_color=#F5C842,
-               text_size=size.small, bgcolor=color.new(#161B22, 10), text_halign=text.align_center)
+    table.cell(panel, 0, 0, "⚡ SMC SYSTEM", text_color=#58A6FF, text_size=size.small, bgcolor=color.new(#161B22, 10), text_halign=text.align_center)
+    table.cell(panel, 1, 0, "XAUUSD", text_color=#F5C842, text_size=size.small, bgcolor=color.new(#161B22, 10), text_halign=text.align_center)
 
     // Tendência
-    trend_txt   = trend == 1 ? "🟢 BULLISH" : trend == -1 ? "🔴 BEARISH" : "⚪ NEUTRO"
-    trend_col   = trend == 1 ? #22C55E : trend == -1 ? #EF4444 : #64748B
+    trend_txt = trend == 1 ? "🟢 BULLISH" : trend == -1 ? "🔴 BEARISH" : "⚪ NEUTRO"
+    trend_col = trend == 1 ? #22C55E : trend == -1 ? #EF4444 : #64748B
     table.cell(panel, 0, 1, "Tendência H1", text_color=#94A3B8, text_size=size.tiny)
     table.cell(panel, 1, 1, trend_txt, text_color=trend_col, text_size=size.tiny)
 
@@ -397,16 +313,14 @@ if panel_show and barstate.islast
     table.cell(panel, 1, 8, "──────────", text_color=#30363D, text_size=size.tiny)
 
     // Calculadora Header
-    table.cell(panel, 0, 9, "💰 CALCULADORA", text_color=#F5C842,
-               text_size=size.tiny, bgcolor=color.new(#161B22, 10))
-    table.cell(panel, 1, 9, "EXNESS MT5", text_color=#F5C842,
-               text_size=size.tiny, bgcolor=color.new(#161B22, 10))
+    table.cell(panel, 0, 9, "💰 CALCULADORA", text_color=#F5C842, text_size=size.tiny, bgcolor=color.new(#161B22, 10))
+    table.cell(panel, 1, 9, "EXNESS MT5", text_color=#F5C842, text_size=size.tiny, bgcolor=color.new(#161B22, 10))
 
     // Caixa
     table.cell(panel, 0, 10, "Caixa", text_color=#94A3B8, text_size=size.tiny)
     table.cell(panel, 1, 10, "$" + str.tostring(account_size, "#.##"), text_color=#E2E8F0, text_size=size.tiny)
 
-    // Risco em USD
+    // Risco
     table.cell(panel, 0, 11, "Risco (1%)", text_color=#94A3B8, text_size=size.tiny)
     table.cell(panel, 1, 11, "$" + str.tostring(risk_usd, "#.##"), text_color=#EF4444, text_size=size.tiny)
 
@@ -414,19 +328,18 @@ if panel_show and barstate.islast
     table.cell(panel, 0, 12, "Stop (pts)", text_color=#94A3B8, text_size=size.tiny)
     table.cell(panel, 1, 12, str.tostring(stop_pts, "#") + " pts", text_color=#E2E8F0, text_size=size.tiny)
 
-    // Lote
+    // Lote ideal
     lot_col = lot_display >= 0.01 ? #22C55E : #EF4444
     lot_warn = lot_display < 0.01 ? " ⚠️ min 0.01" : ""
     table.cell(panel, 0, 13, "Lote ideal", text_color=#94A3B8, text_size=size.tiny)
-    table.cell(panel, 1, 13, str.tostring(lot_display, "#.##") + lot_warn,
-               text_color=lot_col, text_size=size.small)
+    table.cell(panel, 1, 13, str.tostring(lot_display, "#.##") + lot_warn, text_color=lot_col, text_size=size.small)
 
     // Meta diária
     meta_diaria = account_size * 0.02
     table.cell(panel, 0, 14, "Meta diária (2%)", text_color=#94A3B8, text_size=size.tiny)
     table.cell(panel, 1, 14, "$" + str.tostring(meta_diaria, "#.##"), text_color=#22C55E, text_size=size.tiny)
 
-    // Limite de perda
+    // Stop dia
     limite_perda = account_size * 0.02
     table.cell(panel, 0, 15, "Stop dia (2%)", text_color=#94A3B8, text_size=size.tiny)
     table.cell(panel, 1, 15, "-$" + str.tostring(limite_perda, "#.##"), text_color=#EF4444, text_size=size.tiny)
@@ -434,12 +347,12 @@ if panel_show and barstate.islast
 // ══════════════════════════════════════════════
 // 12. ALERTAS
 // ══════════════════════════════════════════════
-alertcondition(bos_bull,    title="BOS Bullish",         message="[XAUUSD SMC] BOS Bullish confirmado — verificar OB + FVG para long")
-alertcondition(bos_bear,    title="BOS Bearish",         message="[XAUUSD SMC] BOS Bearish confirmado — verificar OB + FVG para short")
-alertcondition(choch_bull,  title="CHoCH Bullish",       message="[XAUUSD SMC] CHoCH Bullish — possível reversão para cima")
-alertcondition(choch_bear,  title="CHoCH Bearish",       message="[XAUUSD SMC] CHoCH Bearish — possível reversão para baixo")
-alertcondition(fvg_bull,    title="FVG Bullish",         message="[XAUUSD SMC] FVG Bullish criado — aguardar retest")
-alertcondition(fvg_bear,    title="FVG Bearish",         message="[XAUUSD SMC] FVG Bearish criado — aguardar retest")
-alertcondition(sweep_bull,  title="Sweep SSL (Bullish)", message="[XAUUSD SMC] ⚡ SWEEP de SSL detectado — confirmar CHoCH no M1 para long")
-alertcondition(sweep_bear,  title="Sweep BSL (Bearish)", message="[XAUUSD SMC] ⚡ SWEEP de BSL detectado — confirmar CHoCH no M1 para short")
-alertcondition(score >= 4,  title="Score Alto (4+/5)",   message="[XAUUSD SMC] 🔥 SCORE ALTO — 4+ confluências alinhadas! Verificar entrada")
+alertcondition(bos_bull,   title="BOS Bullish",         message="[XAUUSD SMC] BOS Bullish confirmado — verificar OB + FVG para long")
+alertcondition(bos_bear,   title="BOS Bearish",         message="[XAUUSD SMC] BOS Bearish confirmado — verificar OB + FVG para short")
+alertcondition(choch_bull, title="CHoCH Bullish",       message="[XAUUSD SMC] CHoCH Bullish — possível reversão para cima")
+alertcondition(choch_bear, title="CHoCH Bearish",       message="[XAUUSD SMC] CHoCH Bearish — possível reversão para baixo")
+alertcondition(fvg_bull,   title="FVG Bullish",         message="[XAUUSD SMC] FVG Bullish criado — aguardar retest")
+alertcondition(fvg_bear,   title="FVG Bearish",         message="[XAUUSD SMC] FVG Bearish criado — aguardar retest")
+alertcondition(sweep_bull, title="Sweep SSL (Bullish)", message="[XAUUSD SMC] ⚡ SWEEP de SSL detectado — confirmar CHoCH no M1 para long")
+alertcondition(sweep_bear, title="Sweep BSL (Bearish)", message="[XAUUSD SMC] ⚡ SWEEP de BSL detectado — confirmar CHoCH no M1 para short")
+alertcondition(score >= 4, title="Score Alto (4+/5)",   message="[XAUUSD SMC] 🔥 SCORE ALTO — 4+ confluências alinhadas! Verificar entrada")
