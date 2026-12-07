@@ -146,6 +146,190 @@
 
   /* DIVIDER */
   .smc-divider { border:none; border-top:1px solid var(--border); margin:12px 0; }
+
+  /* ═══════════════════════════════════
+     INTEL MACRO PANEL STYLES
+     ═══════════════════════════════════ */
+  .intel-prob-box {
+    background: rgba(255,215,0,0.05);
+    border: 1px solid rgba(255,215,0,0.15);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .intel-prob-title, .intel-cot-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+  .intel-prob-bars { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .intel-prob-row { display: flex; align-items: center; gap: 8px; }
+  .intel-prob-label { font-size: 11px; font-weight: 700; width: 46px; }
+  .bull-label { color: var(--green); }
+  .bear-label { color: var(--red); }
+  .neutro-label { color: var(--muted); }
+  .intel-prob-track {
+    flex: 1;
+    height: 10px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .intel-prob-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.6s ease;
+  }
+  .bull-fill { background: var(--green); }
+  .bear-fill { background: var(--red); }
+  .neutro-fill { background: var(--muted); }
+  .intel-prob-pct { font-size: 13px; font-weight: 700; width: 38px; text-align: right; }
+  .intel-vies-macro {
+    text-align: center;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 8px 0 4px;
+    letter-spacing: 0.05em;
+  }
+  .intel-score-macro {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .intel-cot-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .intel-cot-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .intel-cot-item { text-align: center; }
+  .intel-cot-name { font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+  .intel-cot-val { font-size: 14px; font-weight: 700; color: var(--gold); }
+  .intel-cot-sent {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.06);
+    margin-bottom: 6px;
+  }
+  .intel-cot-read { font-size: 11px; color: var(--muted); margin-bottom: 4px; line-height: 1.4; }
+  .intel-cot-src { font-size: 10px; color: rgba(255,255,255,0.3); }
+  .intel-eventos-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .intel-eventos-list { display: flex; flex-direction: column; gap: 6px; }
+  .intel-evento {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 7px;
+    border-left: 3px solid var(--gold);
+  }
+  .intel-evento-date { font-size: 10px; color: var(--muted); min-width: 68px; padding-top: 1px; }
+  .intel-evento-info { flex: 1; }
+  .intel-evento-nome { font-size: 12px; font-weight: 600; color: var(--text); }
+  .intel-evento-imp { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .intel-evento-loading { font-size: 12px; color: var(--muted); text-align: center; padding: 8px; }
+  .intel-news-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .intel-news-count { font-size: 11px; color: var(--muted); }
+  .intel-news-loading { font-size: 12px; color: var(--muted); text-align: center; padding: 16px; }
+  .intel-news-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    border-left: 4px solid var(--muted);
+  }
+  .intel-news-card.bullish { border-left-color: var(--green); }
+  .intel-news-card.bearish { border-left-color: var(--red); }
+  .intel-news-card.neutro  { border-left-color: var(--muted); }
+  .intel-news-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .intel-news-titulo { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.4; flex: 1; }
+  .intel-news-score {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+    min-width: 30px;
+    text-align: center;
+  }
+  .score-high { background: rgba(0,220,110,0.2); color: var(--green); }
+  .score-mid  { background: rgba(255,215,0,0.15); color: var(--gold); }
+  .score-low  { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .intel-news-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .intel-news-tag {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .tag-bull { background: rgba(0,220,110,0.15); color: var(--green); }
+  .tag-bear { background: rgba(255,80,80,0.15); color: var(--red); }
+  .tag-neutro { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .tag-tipo { background: rgba(255,215,0,0.12); color: var(--gold); }
+  .intel-news-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .intel-news-item { font-size: 10px; }
+  .intel-news-item-label { color: var(--muted); margin-bottom: 1px; }
+  .intel-news-item-val { color: var(--text); font-weight: 500; }
+  .intel-news-anula {
+    font-size: 10px;
+    color: var(--muted);
+    padding: 5px 8px;
+    background: rgba(255,100,100,0.07);
+    border-radius: 5px;
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .intel-news-cenario {
+    font-size: 10px;
+    color: rgba(255,255,255,0.45);
+    margin-top: 4px;
+    font-style: italic;
+    line-height: 1.4;
+  }
+  .intel-news-link { font-size: 10px; color: var(--gold); text-decoration: none; display: block; margin-top: 5px; }
+
 </style>
 </head>
 <body>
@@ -298,6 +482,82 @@
     <ul class="cal-list" id="calList">
       <li class="cal-empty">Carregando eventos...</li>
     </ul>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       PAINEL INTEL MACRO — NOTÍCIAS, COT, PROBABILIDADE
+       ═══════════════════════════════════════════════════════════ -->
+  <div class="card full" id="intelCard">
+    <div class="label">🧠 INTEL MACRO — XAUUSD</div>
+
+    <!-- Probabilidade Bayesiana -->
+    <div class="intel-prob-box" id="intelProbBox">
+      <div class="intel-prob-title">📊 PROBABILIDADE COMPOSTA</div>
+      <div class="intel-prob-bars">
+        <div class="intel-prob-row">
+          <span class="intel-prob-label bull-label">BULL</span>
+          <div class="intel-prob-track">
+            <div class="intel-prob-fill bull-fill" id="probBullBar" style="width:0%"></div>
+          </div>
+          <span class="intel-prob-pct" id="probBullPct">—</span>
+        </div>
+        <div class="intel-prob-row">
+          <span class="intel-prob-label bear-label">BEAR</span>
+          <div class="intel-prob-track">
+            <div class="intel-prob-fill bear-fill" id="probBearBar" style="width:0%"></div>
+          </div>
+          <span class="intel-prob-pct" id="probBearPct">—</span>
+        </div>
+        <div class="intel-prob-row">
+          <span class="intel-prob-label neutro-label">NEUTRO</span>
+          <div class="intel-prob-track">
+            <div class="intel-prob-fill neutro-fill" id="probNeutroBar" style="width:0%"></div>
+          </div>
+          <span class="intel-prob-pct" id="probNeutroPct">—</span>
+        </div>
+      </div>
+      <div class="intel-vies-macro" id="intelViesMacro">⚪ CARREGANDO...</div>
+      <div class="intel-score-macro">Score Macro: <span id="intelScoreMacro">—</span>/10</div>
+    </div>
+
+    <!-- COT — Posicionamento Institucional -->
+    <div class="intel-cot-box" id="intelCotBox">
+      <div class="intel-cot-title">🏦 COT — POSICIONAMENTO INSTITUCIONAL (GOLD)</div>
+      <div class="intel-cot-grid">
+        <div class="intel-cot-item">
+          <div class="intel-cot-name">Long</div>
+          <div class="intel-cot-val" id="cotLong">—</div>
+        </div>
+        <div class="intel-cot-item">
+          <div class="intel-cot-name">Short</div>
+          <div class="intel-cot-val" id="cotShort">—</div>
+        </div>
+        <div class="intel-cot-item">
+          <div class="intel-cot-name">Net</div>
+          <div class="intel-cot-val" id="cotNet">—</div>
+        </div>
+      </div>
+      <div class="intel-cot-sent" id="cotSentiment">—</div>
+      <div class="intel-cot-read" id="cotLeitura">—</div>
+      <div class="intel-cot-src" id="cotFonte">—</div>
+    </div>
+
+    <!-- Eventos Futuros -->
+    <div class="intel-eventos-box">
+      <div class="intel-cot-title">📅 PRÓXIMOS EVENTOS MACRO</div>
+      <div class="intel-eventos-list" id="intelEventos">
+        <div class="intel-evento-loading">Carregando eventos...</div>
+      </div>
+    </div>
+
+    <!-- Notícias classificadas -->
+    <div class="intel-news-header">
+      <div class="intel-cot-title">📰 NOTÍCIAS CLASSIFICADAS — IMPACTO NO OURO</div>
+      <div class="intel-news-count" id="intelNewsCount"></div>
+    </div>
+    <div id="intelNewsList">
+      <div class="intel-news-loading">🔄 Carregando análise macro...</div>
+    </div>
   </div>
 
   <!-- CHECKLIST SMC PRÉ-ENTRADA -->
@@ -530,6 +790,138 @@ async function fetchSMC() {
   }
 }
 
+
+// ─── INTEL MACRO ──────────────────────────────────────────────────────────────
+async function fetchIntel() {
+  try {
+    const r = await fetch('/api/intel');
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+
+    // ── Probabilidade ────────────────────────────────────────────────────────
+    const prob = d.probabilidade || {};
+    const bull = prob.bull || 0;
+    const bear = prob.bear || 0;
+    const neutro = prob.neutro || 0;
+    const score = prob.score || 0;
+
+    document.getElementById('probBullBar').style.width = bull + '%';
+    document.getElementById('probBearBar').style.width = bear + '%';
+    document.getElementById('probNeutroBar').style.width = neutro + '%';
+    document.getElementById('probBullPct').textContent = bull + '%';
+    document.getElementById('probBearPct').textContent = bear + '%';
+    document.getElementById('probNeutroPct').textContent = neutro + '%';
+    document.getElementById('intelScoreMacro').textContent = score.toFixed(1);
+
+    const viesMacro = document.getElementById('intelViesMacro');
+    const vc = prob.viesMacroClass || 'neutro';
+    if (vc === 'bull') {
+      viesMacro.textContent = '🟢 VIÉS MACRO BULLISH — OURO';
+      viesMacro.style.color = 'var(--green)';
+    } else if (vc === 'bear') {
+      viesMacro.textContent = '🔴 VIÉS MACRO BEARISH — OURO';
+      viesMacro.style.color = 'var(--red)';
+    } else {
+      viesMacro.textContent = '⚪ VIÉS MACRO NEUTRO — OURO';
+      viesMacro.style.color = 'var(--muted)';
+    }
+
+    // ── COT ──────────────────────────────────────────────────────────────────
+    const cot = d.cot || {};
+    const fmt = n => n != null ? Number(n).toLocaleString('pt-BR') : '—';
+    document.getElementById('cotLong').textContent = fmt(cot.noncommLong);
+    document.getElementById('cotShort').textContent = fmt(cot.noncommShort);
+    const net = cot.netPos;
+    const netEl = document.getElementById('cotNet');
+    netEl.textContent = net != null ? (net > 0 ? '+' : '') + fmt(net) : '—';
+    netEl.style.color = net > 0 ? 'var(--green)' : net < 0 ? 'var(--red)' : 'var(--muted)';
+
+    const sentEl = document.getElementById('cotSentiment');
+    const sent = cot.sentiment || '—';
+    sentEl.textContent = sent;
+    if (sent.includes('COMPRADO')) sentEl.style.color = 'var(--green)';
+    else if (sent.includes('VENDIDO')) sentEl.style.color = 'var(--red)';
+    else sentEl.style.color = 'var(--muted)';
+
+    document.getElementById('cotLeitura').textContent = cot.leitura || '';
+    document.getElementById('cotFonte').textContent = cot.fonte || '';
+
+    // ── Eventos Futuros ───────────────────────────────────────────────────────
+    const eventos = d.eventos || [];
+    const evEl = document.getElementById('intelEventos');
+    if (eventos.length > 0) {
+      evEl.innerHTML = eventos.map(ev => {
+        const impColor = ev.impacto === 'Muito Alto' ? 'var(--red)' :
+                         ev.impacto === 'Alto' ? 'var(--yellow)' : 'var(--muted)';
+        return `<div class="intel-evento">
+          <div class="intel-evento-date">${ev.data}<br><small>${ev.hora || ''}</small></div>
+          <div class="intel-evento-info">
+            <div class="intel-evento-nome">${ev.evento}</div>
+            <div class="intel-evento-imp" style="color:${impColor}">${ev.impacto} · ${ev.descricao || ''}</div>
+          </div>
+        </div>`;
+      }).join('');
+    } else {
+      evEl.innerHTML = '<div class="intel-evento-loading">Nenhum evento futuro mapeado</div>';
+    }
+
+    // ── Notícias ──────────────────────────────────────────────────────────────
+    const noticias = d.noticias || [];
+    const listEl = document.getElementById('intelNewsList');
+    document.getElementById('intelNewsCount').textContent =
+      noticias.length > 0 ? noticias.length + ' notícias analisadas' : '';
+
+    if (noticias.length === 0) {
+      listEl.innerHTML = '<div class="intel-news-loading">⚠️ Nenhuma notícia recente sobre ouro encontrada</div>';
+      return;
+    }
+
+    listEl.innerHTML = noticias.map(n => {
+      const dir = (n.impacto || '').toUpperCase();
+      const cardClass = dir.includes('BULL') ? 'bullish' : dir.includes('BEAR') ? 'bearish' : 'neutro';
+      const tagDir  = dir.includes('BULL') ? 'tag-bull' : dir.includes('BEAR') ? 'tag-bear' : 'tag-neutro';
+      const scoreNum = n.score || 0;
+      const scoreCls = scoreNum >= 7 ? 'score-high' : scoreNum >= 4 ? 'score-mid' : 'score-low';
+      const pub = n.pub ? new Date(n.pub).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}) + ' BRT' : '';
+      const tipoLabel = {
+        hawkish: 'HAWKISH', dovish: 'DOVISH', geopolitico: 'GEOPOLÍTICO',
+        risco_sistemico: 'RISCO SISTÊMICO', misto: 'MISTO', neutro: 'NEUTRO'
+      }[n.tipo] || (n.tipo || '').toUpperCase();
+
+      return `<div class="intel-news-card ${cardClass}">
+        <div class="intel-news-top">
+          <div class="intel-news-titulo">${n.titulo || '—'}</div>
+          <div class="intel-news-score ${scoreCls}">${scoreNum}/10</div>
+        </div>
+        <div class="intel-news-tags">
+          <span class="intel-news-tag ${tagDir}">${dir || '—'}</span>
+          <span class="intel-news-tag tag-tipo">${tipoLabel}</span>
+          <span class="intel-news-tag tag-neutro">${n.magnitude || '—'}</span>
+          ${pub ? '<span class="intel-news-tag tag-neutro">'+pub+'</span>' : ''}
+        </div>
+        <div class="intel-news-grid">
+          <div class="intel-news-item">
+            <div class="intel-news-item-label">📌 Razão</div>
+            <div class="intel-news-item-val">${n.razao || '—'}</div>
+          </div>
+          <div class="intel-news-item">
+            <div class="intel-news-item-label">❌ Anulação</div>
+            <div class="intel-news-item-val">${n.probAnulacao != null ? n.probAnulacao + '% prob.' : '—'}</div>
+          </div>
+        </div>
+        <div class="intel-news-anula">🚫 O que anula: ${n.anula || '—'}</div>
+        <div class="intel-news-cenario">📐 Cenário: ${n.cenario || '—'}</div>
+        ${n.link ? '<a class="intel-news-link" href="'+n.link+'" target="_blank" rel="noopener">🔗 Ver notícia →</a>' : ''}
+      </div>`;
+    }).join('');
+
+  } catch (err) {
+    console.error('Intel error:', err);
+    document.getElementById('intelNewsList').innerHTML =
+      '<div class="intel-news-loading">⚠️ Erro ao carregar dados macro. Tentando novamente em 5min.</div>';
+  }
+}
+
 // Fallback estático (sem API)
 function updateSessionOnly() {
   const brt = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
@@ -552,13 +944,13 @@ function startProgress() {
     document.getElementById('progress').style.width = pct + '%';
     if (countdown <= 0) {
       clearInterval(progressInterval);
-      Promise.all([fetchRadar(), fetchSMC()]).then(startProgress);
+      Promise.all([fetchRadar(), fetchSMC(), fetchIntel()]).then(startProgress);
     }
   }, 1000);
 }
 
 // Boot
-Promise.all([fetchRadar(), fetchSMC()]).then(startProgress);
+Promise.all([fetchRadar(), fetchSMC(), fetchIntel()]).then(startProgress);
 </script>
 </body>
 </html>
