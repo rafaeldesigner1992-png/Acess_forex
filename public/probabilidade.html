@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XAUUSD — Probabilidade</title>
+<style>
+  :root { --bg:#0a0a0f; --surface:#12121a; --gold:#f5c842; --green:#22c55e; --red:#ef4444; --text:#e2e8f0; --muted:#64748b; --border:#1e2235; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,'SF Pro Display',sans-serif; padding:16px; }
+  h1 { color:var(--gold); font-size:18px; margin-bottom:4px; }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:16px; }
+  h2 { font-size:12px; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); margin:18px 0 8px; }
+  .scroll { overflow-x:auto; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; font-variant-numeric:tabular-nums; }
+  th, td { padding:8px 10px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--border); }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:600; font-size:11px; }
+  .pos { color:var(--green); } .neg { color:var(--red); } .fraca { opacity:.45; }
+  .msg { color:var(--muted); font-size:14px; padding:20px; text-align:center; }
+  .nota { color:var(--muted); font-size:11px; margin-top:16px; }
+</style>
+</head>
+<body>
+<h1>XAUUSD — Probabilidade por zona</h1>
+<div class="sub" id="sub">Carregando…</div>
+<div id="conteudo"></div>
+<p class="nota">Linhas apagadas têm menos de 30 operações fechadas: amostra pequena não prova nada. Expectativa em R: 1 R = a perda total de uma operação. Ferramenta de apoio, não recomendação.</p>
+<script>
+const f = (v, d = 2) => (v === null || v === undefined ? '—' : Number(v).toFixed(d));
+function tabela(titulo, linhas, colunas) {
+  if (!linhas || !linhas.length) return '';
+  const cab = colunas.map(c => `<th>${c[1]}</th>`).join('');
+  const corpo = linhas.map(l => {
+    const tds = colunas.map(c => {
+      let v = l[c[0]];
+      let cls = '';
+      if (c[0] === 'expectativa_r' && v !== null) cls = Number(v) >= 0 ? 'pos' : 'neg';
+      if (c[0] === 'taxa_acerto_pct' || c[0] === 'media_15min_pct') v = f(v, 1);
+      else if (typeof v === 'boolean') v = v ? 'sim' : 'não';
+      return `<td class="${cls}">${v ?? '—'}</td>`;
+    }).join('');
+    return `<tr class="${l.amostra_suficiente ? '' : 'fraca'}">${tds}</tr>`;
+  }).join('');
+  return `<h2>${titulo}</h2><div class="scroll"><table><tr>${cab}</tr>${corpo}</table></div>`;
+}
+fetch('/api/estatisticas').then(r => r.json()).then(d => {
+  const el = document.getElementById('conteudo');
+  if (!d.enabled) { document.getElementById('sub').textContent = 'Banco ainda não conectado.'; el.innerHTML = '<div class="msg">Sem dados: o banco (Neon) ainda não foi ligado. Veja docs/LEIA-PRIMEIRO.md.</div>'; return; }
+  if (d.erro) { document.getElementById('sub').textContent = 'Erro'; el.innerHTML = `<div class="msg">${d.erro}</div>`; return; }
+  document.getElementById('sub').textContent = 'Atualizado ' + new Date(d.atualizado).toLocaleString('pt-BR');
+  if (!d.tipo.length) { el.innerHTML = '<div class="msg">Banco ligado, mas ainda sem sinais gravados. Rode o backtest com --gravar.</div>'; return; }
+  el.innerHTML =
+    tabela('Por tipo de zona', d.tipo, [['modo','Modo'],['tipo','Zona'],['timeframe_entrada','TF'],['sinais','Sinais'],['fechados','Fechados'],['taxa_acerto_pct','Acerto %'],['rr_previsto_medio','RR prev.'],['expectativa_r','Expect. R']]) +
+    tabela('Por sessão', d.sessao, [['modo','Modo'],['sessao','Sessão'],['sinais','Sinais'],['fechados','Fechados'],['taxa_acerto_pct','Acerto %'],['expectativa_r','Expect. R']]) +
+    tabela('Por hora (Brasília)', d.hora, [['modo','Modo'],['hora_brt','Hora'],['sinais','Sinais'],['fechados','Fechados'],['taxa_acerto_pct','Acerto %'],['expectativa_r','Expect. R']]) +
+    tabela('Reação a notícias', d.noticias, [['tema','Tema'],['tom','Tom'],['ativo','Ativo'],['noticias','Qtd'],['media_5min_pct','5 min %'],['media_15min_pct','15 min %'],['media_60min_pct','60 min %']]);
+}).catch(() => { document.getElementById('sub').textContent = 'Sem conexão'; });
+</script>
+</body>
+</html>

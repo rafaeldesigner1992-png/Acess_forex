@@ -1,0 +1,44 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { detectarFVG, detectarOB, construirZonas } from '../lib/smc/detect.mjs';
+import { resample } from '../lib/candles.mjs';
+
+const v = (i, o, h, l, c) => ({ t: i * 300000, o, h, l, c, v: 1 });
+const fillers = (n, base = 100) => Array.from({ length: n }, (_, i) => v(i, base, base + 0.5, base - 0.5, base + 0.1));
+
+test('FVG de alta: vazio entre maxima da vela 1 e minima da vela 3', () => {
+  const c = [...fillers(6), v(6, 100, 101, 99.5, 100.5), v(7, 100.5, 104, 100.4, 103.8), v(8, 103.8, 105, 102, 104.5)];
+  const z = detectarFVG(c).filter((x) => x.direcao === 'alta');
+  assert.equal(z.length, 1);
+  assert.equal(z[0].min, 101);
+  assert.equal(z[0].max, 102);
+  assert.equal(z[0].idx, 8);
+});
+
+test('OB de alta: ultima vela vendedora antes de deslocamento que rompe a maxima dela', () => {
+  const c = [...fillers(6), v(6, 102, 102.2, 100.8, 101), v(7, 101, 105.2, 100.9, 105)];
+  const z = detectarOB(c);
+  assert.equal(z.length, 1);
+  assert.equal(z[0].direcao, 'alta');
+  assert.equal(z[0].min, 100.8);
+  assert.equal(z[0].max, 102.2);
+});
+
+test('FVG fechado alem da borda vira IFVG de direcao oposta', () => {
+  const base = [...fillers(6), v(6, 100, 101, 99.5, 100.5), v(7, 100.5, 104, 100.4, 103.8), v(8, 103.8, 105, 102, 104.5)];
+  const c = [...base, v(9, 104.5, 104.6, 99, 99.5)]; // fecha abaixo de 101 (min do FVG)
+  const z = construirZonas(c);
+  const ifvg = z.find((x) => x.tipo === 'IFVG');
+  assert.ok(ifvg, 'deveria existir IFVG');
+  assert.equal(ifvg.direcao, 'baixa');
+});
+
+test('resample agrupa M5 em M15', () => {
+  const c = Array.from({ length: 6 }, (_, i) => v(i, 100 + i, 101 + i, 99 + i, 100.5 + i));
+  const r = resample(c, 15);
+  assert.equal(r.length, 2);
+  assert.equal(r[0].o, 100);
+  assert.equal(r[0].c, 102.5);
+  assert.equal(r[0].h, 103);
+  assert.equal(r[0].l, 99);
+});

@@ -1,0 +1,55 @@
+name: Manutencao (rodar scripts pelo GitHub)
+
+# Para voce operar o sistema SEM terminal: Actions > Manutencao > Run workflow > escolha o comando.
+# Usa os mesmos Secrets/Variables do alerta.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      comando:
+        description: O que rodar
+        required: true
+        type: choice
+        options:
+          - testar-conexao
+          - descobrir-telegram-chat-id
+          - migrar-banco
+          - backfill-1-lote
+          - backtest-banco
+          - backtest-banco-e-gravar
+          - classificar-noticias
+
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Executar
+        env:
+          ENABLE_DB: ${{ vars.ENABLE_DB }}
+          ENABLE_TELEGRAM: ${{ vars.ENABLE_TELEGRAM }}
+          ENABLE_YAHOO: ${{ vars.ENABLE_YAHOO }}
+          ENABLE_TWELVEDATA: ${{ vars.ENABLE_TWELVEDATA }}
+          ENABLE_HAIKU: ${{ vars.ENABLE_HAIKU }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MIN_RR: ${{ vars.MIN_RR }}
+          SPREAD_USD: ${{ vars.SPREAD_USD }}
+          COMANDO: ${{ inputs.comando }}
+        run: |
+          case "$COMANDO" in
+            testar-conexao)             node scripts/testar-conexao.mjs ;;
+            descobrir-telegram-chat-id) node scripts/testar-conexao.mjs --telegram-chat-id ;;
+            migrar-banco)               node scripts/migrar.mjs ;;
+            backfill-1-lote)            node scripts/backfill.mjs --tf M5 --lotes 1 ;;
+            backtest-banco)             node scripts/backtest.mjs --db ;;
+            backtest-banco-e-gravar)    node scripts/backtest.mjs --db --gravar ;;
+            classificar-noticias)       node scripts/classificar-noticias.mjs ;;
+            *) echo "comando desconhecido"; exit 1 ;;
+          esac

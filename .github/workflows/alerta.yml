@@ -1,0 +1,36 @@
+name: Alerta XAUUSD
+
+# DESLIGADO de proposito: so roda quando voce clica em "Run workflow".
+# Para agendar, descomente o bloco "schedule" (passo 9 de docs/LEIA-PRIMEIRO.md).
+# Aviso: o agendador do GitHub Actions costuma ATRASAR alguns minutos e nao garante pontualidade.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '*/5 * * * 0-5'   # a cada 5 min (UTC), de domingo a sexta
+
+concurrency:
+  group: alerta-xauusd
+  cancel-in-progress: false
+
+jobs:
+  alerta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.mjs
+      - run: node scripts/alerta.mjs
+        env:
+          ENABLE_DB: ${{ vars.ENABLE_DB }}
+          ENABLE_TELEGRAM: ${{ vars.ENABLE_TELEGRAM }}
+          ENABLE_YAHOO: ${{ vars.ENABLE_YAHOO }}
+          ENABLE_TWELVEDATA: ${{ vars.ENABLE_TWELVEDATA }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          MIN_RR: ${{ vars.MIN_RR }}
+          SPREAD_USD: ${{ vars.SPREAD_USD }}
