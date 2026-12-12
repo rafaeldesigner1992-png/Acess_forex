@@ -5,6 +5,14 @@ name: Manutencao (rodar scripts pelo GitHub)
 on:
   workflow_dispatch:
     inputs:
+      de:
+        description: Inicio (AAAA-MM-DD), so para importar-dukascopy
+        required: false
+        default: '2025-11-01'
+      ate:
+        description: Fim (AAAA-MM-DD), so para importar-dukascopy
+        required: false
+        default: '2025-12-01'
       comando:
         description: O que rodar
         required: true
@@ -14,6 +22,7 @@ on:
           - descobrir-telegram-chat-id
           - migrar-banco
           - backfill-1-lote
+          - importar-dukascopy
           - backtest-banco
           - backtest-banco-e-gravar
           - classificar-noticias
@@ -42,12 +51,15 @@ jobs:
           MIN_RR: ${{ vars.MIN_RR }}
           SPREAD_USD: ${{ vars.SPREAD_USD }}
           COMANDO: ${{ inputs.comando }}
+          DE: ${{ inputs.de }}
+          ATE: ${{ inputs.ate }}
         run: |
           case "$COMANDO" in
             testar-conexao)             node scripts/testar-conexao.mjs ;;
             descobrir-telegram-chat-id) node scripts/testar-conexao.mjs --telegram-chat-id ;;
             migrar-banco)               node scripts/migrar.mjs ;;
             backfill-1-lote)            node scripts/backfill.mjs --tf M5 --lotes 1 ;;
+            importar-dukascopy)         node scripts/importar-dukascopy.mjs --de "$DE" --ate "$ATE" ;;
             backtest-banco)             node scripts/backtest.mjs --db ;;
             backtest-banco-e-gravar)    node scripts/backtest.mjs --db --gravar ;;
             classificar-noticias)       node scripts/classificar-noticias.mjs ;;
