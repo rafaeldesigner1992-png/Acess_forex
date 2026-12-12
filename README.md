@@ -108,3 +108,12 @@ git push -u origin main
 | 1 Validação | $50–$150 | 0.01 | $5–$15 |
 | 2 Tração | $150–$400 | 0.02–0.03 | $20–$45 |
 | 3 Escala | $400–$800+ | 0.05–0.10 | $80–$120+ |
+
+---
+
+## Sistema de Probabilidade (em construção, tudo desligado por padrão)
+
+Alertas no Telegram, mapa de zonas (OB/FVG/IFVG/Breaker), banco Neon com taxa de acerto real e classificação de notícias.
+Comece por **[docs/LEIA-PRIMEIRO.md](docs/LEIA-PRIMEIRO.md)**. Regras das zonas em [docs/REGRAS-ZONAS.md](docs/REGRAS-ZONAS.md); achados sobre o código atual em [docs/AUDITORIA-CODIGO-ATUAL.md](docs/AUDITORIA-CODIGO-ATUAL.md).
+
+Atenção: as regras acima (janela 09h00–12h30, máximo de 2 stops por dia, 4 de 4 confluências) pertencem ao painel atual. O alerta novo usa as janelas de `config/janelas.json` e **ainda não aplica** o limite de 2 stops por dia.
