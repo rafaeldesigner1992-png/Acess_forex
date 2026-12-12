@@ -1,6 +1,6 @@
 // Backtest das regras de zonas.
 //   node scripts/backtest.mjs --fixture            (dados sinteticos: so testa o encanamento)
-//   node scripts/backtest.mjs --db [--gravar]      (le candles M5 do Neon; --gravar salva sinais/resultados com modo=backtest)
+//   node scripts/backtest.mjs --db [--fonte dukascopy] [--gravar]      (le candles M5 do Neon, de uma fonte so; --gravar salva sinais/resultados com modo=backtest)
 import { randomUUID } from 'node:crypto';
 import { CONFIG } from '../lib/config.mjs';
 import * as db from '../lib/db.mjs';
@@ -16,8 +16,11 @@ const cfg = JSON.parse(readFileSync(new URL('../config/janelas.json', import.met
 async function carregar() {
   if (args.has('--fixture')) return gerarVelasSinteticas(6000);
   if (!args.has('--db')) throw new Error('Use --fixture ou --db');
+  // Uma fonte so: misturar feeds diferentes duplica velas e distorce o resultado. Padrao: dukascopy. Use --fonte twelvedata etc.
+  const i = process.argv.indexOf('--fonte');
+  const fonte = i > -1 ? process.argv[i + 1] : 'dukascopy';
   const rows = await db.query(
-    "select hora, abertura, maxima, minima, fechamento, volume, fonte from candles where simbolo = $1 and timeframe = 'M5' order by hora", [CONFIG.simbolo]);
+    "select hora, abertura, maxima, minima, fechamento, volume, fonte from candles where simbolo = $1 and timeframe = 'M5' and fonte = $2 order by hora", [CONFIG.simbolo, fonte]);
   return rows.map((r) => ({ t: new Date(r.hora).getTime(), o: +r.abertura, h: +r.maxima, l: +r.minima, c: +r.fechamento, v: +r.volume || 0, src: r.fonte }));
 }
 
