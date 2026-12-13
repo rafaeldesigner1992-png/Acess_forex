@@ -57,5 +57,6 @@ fetch('/api/estatisticas').then(r => r.json()).then(d => {
     tabela('Reação a notícias', d.noticias, [['tema','Tema'],['tom','Tom'],['ativo','Ativo'],['noticias','Qtd'],['media_5min_pct','5 min %'],['media_15min_pct','15 min %'],['media_60min_pct','60 min %']]);
 }).catch(() => { document.getElementById('sub').textContent = 'Sem conexão'; });
 </script>
+<script src="/menu.js"></script>
 </body>
 </html>

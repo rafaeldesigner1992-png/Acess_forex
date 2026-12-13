@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XAUUSD — Sistema</title>
+<style>
+  :root { --bg:#0a0a0f; --surface:#12121a; --gold:#f5c842; --text:#e2e8f0; --muted:#64748b; --border:#1e2235; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,'SF Pro Display',sans-serif; padding:16px; }
+  h1 { color:var(--gold); font-size:18px; margin-bottom:4px; }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:8px; }
+  h2 { font-size:12px; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); margin:20px 0 8px; }
+  a.item { display:block; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:8px; color:var(--text); text-decoration:none; }
+  a.item b { display:block; font-size:14px; color:var(--gold); margin-bottom:2px; }
+  a.item small { color:var(--muted); font-size:12px; line-height:1.4; }
+</style>
+</head>
+<body>
+<h1>Sistema de Probabilidade do Ouro</h1>
+<div class="sub">Atalhos para tudo que roda por tras do painel.</div>
+
+<h2>No site</h2>
+<a class="item" href="/"><b>📡 Radar</b><small>Semaforo, preco, zonas, calendario e noticias ao vivo.</small></a>
+<a class="item" href="/probabilidade.html"><b>📊 Estatisticas</b><small>Taxa de acerto e expectativa por tipo de zona, sessao e hora (banco Neon).</small></a>
+
+<h2>Alertas</h2>
+<a class="item" href="https://t.me/Radarxaubot" target="_blank" rel="noopener"><b>💬 Bot do Telegram</b><small>@Radarxaubot — recebe os alertas de LIBERADO, BLOQUEADO e zonas.</small></a>
+<a class="item" href="https://github.com/rafaeldesigner1992-png/Acess_forex/actions/workflows/manutencao.yml" target="_blank" rel="noopener"><b>⚙️ Manutencao</b><small>Rodar alerta-seco, alerta-enviar-teste, backtests e testar-conexao.</small></a>
+<a class="item" href="https://github.com/rafaeldesigner1992-png/Acess_forex/actions" target="_blank" rel="noopener"><b>🕒 Execucoes</b><small>Historico e logs de cada rodada.</small></a>
+
+<h2>Documentacao</h2>
+<a class="item" href="https://github.com/rafaeldesigner1992-png/Acess_forex/blob/main/docs/LEIA-PRIMEIRO.md" target="_blank" rel="noopener"><b>📘 Leia primeiro</b><small>Visao geral e passo a passo.</small></a>
+<a class="item" href="https://github.com/rafaeldesigner1992-png/Acess_forex/blob/main/docs/REGRAS-ZONAS.md" target="_blank" rel="noopener"><b>📐 Regras das zonas</b><small>Como FVG, OB, entrada, stop e alvo sao definidos.</small></a>
+<a class="item" href="https://github.com/rafaeldesigner1992-png/Acess_forex/blob/main/docs/AUDITORIA-CODIGO-ATUAL.md" target="_blank" rel="noopener"><b>🔍 Auditoria do painel</b><small>Limites conhecidos do codigo atual.</small></a>
+
+<h2>Banco de dados</h2>
+<a class="item" href="https://console.neon.tech" target="_blank" rel="noopener"><b>🗄️ Neon</b><small>Console do Postgres com sinais e resultados.</small></a>
+<script src="/menu.js"></script>
+</body>
+</html>
