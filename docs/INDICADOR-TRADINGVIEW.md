@@ -24,3 +24,13 @@ Arquivo: `tradingview/ouro-smc.pine` (Pine Script v5). Espelha as regras do sist
 - Não inclui o filtro de notícias nem a comparação entre fontes.
 - O alvo usa os swings que o gráfico carrega, então pode diferir um pouco do alerta do Telegram.
 - Nunca foi compilado nem comparado sinal a sinal com o código do sistema. Tratar como versão 0.1.
+
+## Outros ativos (BTC)
+
+No gráfico do BTC, abra as configurações do indicador e ajuste:
+
+- **Spread:** 6.4 (em preço).
+- **Unidades em 0,01 lote:** 0.01.
+- **Ativo 24h:** ligado (ignora as janelas).
+
+Para o ouro, os padrões já servem (spread 0.30, unidades 1).

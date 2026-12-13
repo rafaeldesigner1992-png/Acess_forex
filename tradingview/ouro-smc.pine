@@ -3,7 +3,7 @@
 // Espelha as regras do projeto (docs/REGRAS-ZONAS.md e docs/REGRAS-AMD.md): FVG, OB, IFVG, BREAKER,
 // vies D1/H4/H1, plano (entrada, stop, alvo, RR liquido), janelas de sessao e fase AMD.
 // Use no grafico de 5 minutos do ouro (XAUUSD). Ferramenta de apoio, nao recomendacao.
-indicator("Ouro SMC: zonas, vies, janelas e AMD", shorttitle="Ouro SMC", overlay=true, max_boxes_count=300, max_lines_count=20, max_labels_count=200, max_bars_back=500)
+indicator("SMC: zonas, vies, janelas e AMD (ouro, BTC...)", shorttitle="SMC", overlay=true, max_boxes_count=300, max_lines_count=20, max_labels_count=200, max_bars_back=500)
 
 // ===== Parametros =====
 gZ = "Zonas"
@@ -15,8 +15,9 @@ maxIdade  = input.int(300, "Zona some depois de (velas)", minval=20, group=gZ)
 
 gP = "Plano"
 minRR     = input.float(3.0, "RR liquido minimo", step=0.5, group=gP)
-spreadUSD = input.float(0.30, "Spread (US$)", step=0.05, group=gP)
-riscoMax  = input.float(4.0, "Risco maximo por 0,01 lote (US$, 0 = desligado)", step=0.5, group=gP)
+spreadUSD = input.float(0.30, "Spread (em preco: ouro 0.30; BTC ~6.4)", step=0.05, group=gP)
+riscoMax  = input.float(4.0, "Risco maximo por operacao (US$ com 0,01 lote, 0 = desligado)", step=0.5, group=gP)
+unidades  = input.float(1.0, "Unidades do ativo em 0,01 lote (ouro 1; BTC 0.01)", step=0.01, group=gP)
 bufferATR = input.float(0.1, "Stop: folga (x ATR)", step=0.05, group=gP)
 swingK    = input.int(3, "Alvo: swing com k velas de cada lado", minval=1, group=gP)
 
@@ -27,6 +28,7 @@ usaHK  = input.bool(true, "Hong Kong", group=gW)
 sHK    = input.string("0930-1230:23456", "Hong Kong (Asia/Hong_Kong)", group=gW)
 usaLon = input.bool(true, "Londres", group=gW)
 sLon   = input.string("0800-1130:23456", "Londres (Europe/London)", group=gW)
+usa24h = input.bool(false, "Ativo 24h (BTC): ignorar janelas", group=gW)
 usaNY  = input.bool(false, "Nova York", group=gW)
 sNY    = input.string("0800-1130:23456", "Nova York (America/New_York)", group=gW)
 
@@ -63,7 +65,7 @@ wTok = f_in(usaTok, sTok, "Asia/Tokyo")
 wHK  = f_in(usaHK,  sHK,  "Asia/Hong_Kong")
 wLon = f_in(usaLon, sLon, "Europe/London")
 wNY  = f_in(usaNY,  sNY,  "America/New_York")
-emJanela = wTok or wHK or wLon or wNY
+emJanela = usa24h or wTok or wHK or wLon or wNY
 bgcolor(emJanela ? color.new(color.yellow, 93) : na)
 
 // ===== Zonas =====
@@ -127,7 +129,7 @@ f_plan(int d, float mn, float mx) =>
     float risco = math.abs(ent - stp)
     float ganho = na(alvo) ? na : math.abs(alvo - ent)
     float rr = na(ganho) ? na : (ganho - spreadUSD) / (risco + spreadUSD)
-    bool ok = not na(rr) and rr >= minRR and (riscoMax <= 0 or risco + spreadUSD <= riscoMax)
+    bool ok = not na(rr) and rr >= minRR and (riscoMax <= 0 or (risco + spreadUSD) * unidades <= riscoMax)
     [ent, stp, alvo, rr, ok]
 
 // ===== AMD (porta de lib/smc/amd.mjs; so calculado na ultima barra) =====
@@ -325,4 +327,4 @@ if barstate.islast
         table.cell(painel, 0, 6, "AMD", text_color=color.white, text_size=size.small)
         table.cell(painel, 1, 6, fase + (dAmd == 1 ? " alta" : dAmd == -1 ? " baixa" : ""), text_color=color.aqua, text_size=size.small)
         table.cell(painel, 0, 7, "Spread", text_color=color.white, text_size=size.small)
-        table.cell(painel, 1, 7, "US$ " + str.tostring(spreadUSD, "#.00"), text_color=color.silver, text_size=size.small)
+        table.cell(painel, 1, 7, str.tostring(spreadUSD, "#.00") + " (preco)", text_color=color.silver, text_size=size.small)
