@@ -16,7 +16,7 @@ let fim = (await db.query('select min(hora) as m from candles where simbolo = $1
 fim = fim ? new Date(fim).toISOString().slice(0, 19).replace('T', ' ') : undefined;
 
 for (let i = 0; i < lotes; i++) {
-  const velas = await td.velas({ tf, quantidade: 5000, fim });
+  const velas = await td.velas({ simbolo: CONFIG.ativo.twelvedata, tf, quantidade: 5000, fim });
   if (!velas.length) { console.log('Sem mais historico.'); break; }
   await db.insertMany('candles', velas.map((v) => ({
     simbolo: CONFIG.simbolo, timeframe: tf, hora: new Date(v.t), abertura: v.o, maxima: v.h, minima: v.l, fechamento: v.c, volume: v.v, fonte: v.src,

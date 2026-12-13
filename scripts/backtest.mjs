@@ -26,7 +26,8 @@ async function carregar() {
   return rows.map((r) => ({ t: new Date(r.hora).getTime(), o: +r.abertura, h: +r.maxima, l: +r.minima, c: +r.fechamento, v: +r.volume || 0, src: r.fonte }));
 }
 
-const nomeSessao = (t) => janelasAtivas(t, cfg.janelas.map((j) => ({ ...j, ativa: true }))).map((j) => j.nome).join('+') || 'fora';
+const U = CONFIG.unidades; // US$ por 1 de movimento de preco, com 0,01 lote
+const nomeSessao = (t) => CONFIG.ativo.janelas === '24h' ? '24h' : janelasAtivas(t, cfg.janelas.map((j) => ({ ...j, ativa: true }))).map((j) => j.nome).join('+') || 'fora';
 
 async function gravar(sinais) {
   const zonas = [], sin = [], res = [];
@@ -42,6 +43,7 @@ async function gravar(sinais) {
 }
 
 const velas = await carregar();
+console.log(`Ativo: ${CONFIG.simbolo} | spread ${CONFIG.spreadUSD} | US$ por 1 de preco com 0,01 lote: ${U}`);
 console.log(`Velas: ${velas.length} (${args.has('--fixture') ? 'SINTETICAS: resultado sem significado' : 'banco'})`);
 
 // --varrer-spread 0.3,0.7,1,2,3.5 : roda o mesmo historico com varios spreads e mostra so o resumo de cada um.
@@ -65,12 +67,12 @@ if (args.has('--validar')) {
   console.log(linha('1o semestre (jan-jun)', todos.filter((x) => x.t < corte)));
   console.log(linha('2o semestre (jul-dez)', todos.filter((x) => x.t >= corte)));
   console.log(linha('tudo', todos));
-  const ate = (cap) => (cap ? rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD, filtro: ({ plano }) => plano.risco + CONFIG.spreadUSD <= cap }) : todos);
+  const ate = (cap) => (cap ? rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD, filtro: ({ plano }) => (plano.risco + CONFIG.spreadUSD) * U <= cap }) : todos);
   let sem = 11; const rnd = () => (sem = (sem * 1664525 + 1013904223) % 4294967296) / 4294967296;
   console.log('\nBANCA | limite de stop | operacoes | expectativa R | quebra em 100 | quebra em 250 | saldo mediano em 250 (quem sobrevive) | risco mediano % da banca');
   for (const cap of [0, 4]) {
     const sn = ate(cap);
-    const ops = sn.filter((x) => x.rrReal !== null && x.rrReal !== undefined).map((x) => ({ risco: x.risco + CONFIG.spreadUSD, pnl: x.rrReal * (x.risco + CONFIG.spreadUSD) }));
+    const ops = sn.filter((x) => x.rrReal !== null && x.rrReal !== undefined).map((x) => ({ risco: (x.risco + CONFIG.spreadUSD) * U, pnl: x.rrReal * (x.risco + CONFIG.spreadUSD) * U }));
     const rs = ops.map((o) => o.risco).sort((a, b) => a - b); const med = rs[Math.floor(rs.length / 2)];
     const r = resumir(sn);
     for (const banca of [30, 80, 150, 300]) {
@@ -90,9 +92,9 @@ if (ist > -1) {
   const banca0 = ib2 > -1 ? Number(process.argv[ib2 + 1]) : 30;
   console.log(`\nBanca US$${banca0}, lote 0.01 | LIMITE DE STOP US$ | operacoes | acerto% | expectativa R | fator lucro | risco mediano US$ | quebra em 50 | em 100 | em 250 operacoes`);
   for (const cap of lista) {
-    const sn = rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD, filtro: ({ plano }) => plano.risco + CONFIG.spreadUSD <= cap });
+    const sn = rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD, filtro: ({ plano }) => (plano.risco + CONFIG.spreadUSD) * U <= cap });
     const r = resumir(sn);
-    const ops = sn.filter((x) => x.rrReal !== null && x.rrReal !== undefined).map((x) => ({ risco: x.risco + CONFIG.spreadUSD, pnl: x.rrReal * (x.risco + CONFIG.spreadUSD) }));
+    const ops = sn.filter((x) => x.rrReal !== null && x.rrReal !== undefined).map((x) => ({ risco: (x.risco + CONFIG.spreadUSD) * U, pnl: x.rrReal * (x.risco + CONFIG.spreadUSD) * U }));
     if (ops.length < 20) { console.log(`cap ${cap} | ${ops.length} operacoes: amostra pequena demais`); continue; }
     const rs = ops.map((o) => o.risco).sort((a, b) => a - b);
     let sem = 7; const rnd = () => (sem = (sem * 1664525 + 1013904223) % 4294967296) / 4294967296;
@@ -172,12 +174,13 @@ const ib = process.argv.indexOf('--banca');
 if (ib > -1) {
   const banca0 = Number(process.argv[ib + 1]);
   const il = process.argv.indexOf('--lote');
-  const oz = (il > -1 ? Number(process.argv[il + 1]) : 0.01) * 100;
+  const oz = (il > -1 ? Number(process.argv[il + 1]) : 0.01) * 100 * U; // unidades do ativo na posicao
   const ops = sinais.filter((s) => s.rrReal !== null && s.rrReal !== undefined)
     .map((s) => ({ t: s.t, risco: (s.risco + CONFIG.spreadUSD) * oz, pnl: s.rrReal * (s.risco + CONFIG.spreadUSD) * oz }));
+  if (!ops.length) { console.log('Nenhuma operacao fechada para simular.'); process.exit(0); }
   const riscos = ops.map((o) => o.risco).sort((a, b) => a - b);
   const q = (p) => riscos[Math.min(riscos.length - 1, Math.floor(p * riscos.length))];
-  console.log(`\nBANCA US$${banca0}, lote ${oz / 100}: ${ops.length} operacoes`);
+  console.log(`\n${CONFIG.simbolo} | BANCA US$${banca0}, lote ${oz / 100 / U}: ${ops.length} operacoes`);
   console.log(`Risco por operacao (US$ perdido se der stop): mediano ${q(0.5).toFixed(2)} | 90% ate ${q(0.9).toFixed(2)} | maximo ${riscos.at(-1).toFixed(2)}`);
   console.log(`Em % da banca inicial: mediano ${(100 * q(0.5) / banca0).toFixed(0)}% | 90% ate ${(100 * q(0.9) / banca0).toFixed(0)}%`);
   // Historia real, na ordem

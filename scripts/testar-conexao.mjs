@@ -28,9 +28,9 @@ if (CONFIG.flags.telegram && CONFIG.telegram.token) {
 } else pulado('Telegram', 'ENABLE_TELEGRAM/token');
 
 if (CONFIG.flags.twelvedata) {
-  try { const v = await td.velas({ tf: 'M5', quantidade: 5 }); ok('Twelve Data XAU/USD', `ultimas velas: ${v.length}, ultimo fechamento ${v.at(-1)?.c}`); } catch (e) { falha('Twelve Data XAU/USD', e); }
+  try { const v = await td.velas({ simbolo: CONFIG.ativo.twelvedata, tf: 'M5', quantidade: 5 }); ok('Twelve Data ' + CONFIG.ativo.twelvedata, `ultimas velas: ${v.length}, ultimo fechamento ${v.at(-1)?.c}`); } catch (e) { falha('Twelve Data ' + CONFIG.ativo.twelvedata, e); }
 } else pulado('Twelve Data', 'ENABLE_TWELVEDATA');
 
 if (CONFIG.flags.yahoo) {
-  try { const v = await yahoo.velas({ tf: 'M5' }); ok('Yahoo GC=F', `velas: ${v.length}, ultimo fechamento ${v.at(-1)?.c}`); } catch (e) { falha('Yahoo GC=F', e); }
+  try { const v = await yahoo.velas({ simbolo: CONFIG.ativo.yahoo, tf: 'M5' }); ok('Yahoo ' + CONFIG.ativo.yahoo, `velas: ${v.length}, ultimo fechamento ${v.at(-1)?.c}`); } catch (e) { falha('Yahoo ' + CONFIG.ativo.yahoo, e); }
 } else pulado('Yahoo', 'ENABLE_YAHOO=0');

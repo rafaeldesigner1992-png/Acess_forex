@@ -1,4 +1,4 @@
-// Importa historico M5 de XAUUSD (Dukascopy, preco BID, UTC) para o Neon.
+// Importa historico M5 do ativo escolhido (variavel ATIVO; padrao XAUUSD) (Dukascopy, preco BID, UTC) para o Neon.
 //   node scripts/importar-dukascopy.mjs --de 2025-01-01 --ate 2025-03-01
 // Baixa mes a mes com `npx dukascopy-node` (precisa de internet livre: rode pelo GitHub Actions, nao no sandbox).
 // NAO TESTADO contra a Dukascopy: primeiro rode um intervalo curto (1 mes) e confira os precos.
@@ -47,7 +47,7 @@ function lerCsv(texto) {
 let total = 0;
 for (const [a, b] of pedacos(de, ate)) {
   const dir = mkdtempSync(join(tmpdir(), 'duka-'));
-  execFileSync('npx', ['--yes', 'dukascopy-node', '-i', 'xauusd', '-from', a, '-to', b, '-t', tf.toLowerCase(), '-f', 'csv', '-dir', dir], { stdio: 'inherit' });
+  execFileSync('npx', ['--yes', 'dukascopy-node', '-i', CONFIG.ativo.dukascopy, '-from', a, '-to', b, '-t', tf.toLowerCase(), '-f', 'csv', '-dir', dir], { stdio: 'inherit' });
   const arquivos = readdirSync(dir).filter((f) => f.endsWith('.csv'));
   if (!arquivos.length) { console.log(`${a} a ${b}: sem arquivo`); continue; }
   const velas = lerCsv(readFileSync(join(dir, arquivos[0]), 'utf8'));
