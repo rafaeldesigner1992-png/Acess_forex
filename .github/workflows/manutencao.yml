@@ -27,6 +27,7 @@ on:
           - backtest-varrer-spread
           - backtest-banca-30
           - backtest-comparar-saida
+          - backtest-limite-stop
           - backtest-varrer-rr
           - exportar-m1-log
           - backtest-banco-e-gravar
@@ -68,6 +69,7 @@ jobs:
             backtest-banco)             node scripts/backtest.mjs --db ;;
             exportar-m1-log)            node scripts/exportar-m1.mjs --de "$DE" --ate "$ATE" ;;
             backtest-varrer-rr)         node scripts/backtest.mjs --db --varrer-rr 3,4,5,6,8 ;;
+            backtest-limite-stop)       node scripts/backtest.mjs --db --varrer-stop 1.5,2,3,4,6 --banca 30 ;;
             backtest-comparar-saida)    node scripts/backtest.mjs --db --comparar-saida ;;
             backtest-banca-30)          node scripts/backtest.mjs --db --banca 30 --lote 0.01 ;;
             backtest-varrer-spread)     node scripts/backtest.mjs --db --varrer-spread 0.3,0.5,1,2,3.5 ;;

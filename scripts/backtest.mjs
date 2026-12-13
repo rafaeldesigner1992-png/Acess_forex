@@ -54,6 +54,26 @@ if (iv > -1) {
   process.exit(0);
 }
 
+// --varrer-stop 2,3,4,6 [--banca 30] : limita o stop (US$ por 0,01 lote, spread incluso) e mostra expectativa e chance de quebrar a banca.
+const ist = process.argv.indexOf('--varrer-stop');
+if (ist > -1) {
+  const lista = String(process.argv[ist + 1] || '').split(',').map(Number).filter((x) => x > 0);
+  const ib2 = process.argv.indexOf('--banca');
+  const banca0 = ib2 > -1 ? Number(process.argv[ib2 + 1]) : 30;
+  console.log(`\nBanca US$${banca0}, lote 0.01 | LIMITE DE STOP US$ | operacoes | acerto% | expectativa R | fator lucro | risco mediano US$ | quebra em 50 | em 100 | em 250 operacoes`);
+  for (const cap of lista) {
+    const sn = rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD, filtro: ({ plano }) => plano.risco + CONFIG.spreadUSD <= cap });
+    const r = resumir(sn);
+    const ops = sn.filter((x) => x.rrReal !== null && x.rrReal !== undefined).map((x) => ({ risco: x.risco + CONFIG.spreadUSD, pnl: x.rrReal * (x.risco + CONFIG.spreadUSD) }));
+    if (ops.length < 20) { console.log(`cap ${cap} | ${ops.length} operacoes: amostra pequena demais`); continue; }
+    const rs = ops.map((o) => o.risco).sort((a, b) => a - b);
+    let sem = 7; const rnd = () => (sem = (sem * 1664525 + 1013904223) % 4294967296) / 4294967296;
+    const quebra = (n) => { let q = 0; for (let k = 0; k < 3000; k++) { let b = banca0; for (let j = 0; j < n; j++) { b += ops[Math.floor(rnd() * ops.length)].pnl; if (b <= 0) { q++; break; } } } return Math.round(100 * q / 3000); };
+    console.log(`${cap} | ${ops.length} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro} | ${rs[Math.floor(rs.length / 2)].toFixed(2)} | ${quebra(50)}% | ${quebra(100)}% | ${quebra(250)}%`);
+  }
+  process.exit(0);
+}
+
 // --comparar-saida : compara a saida original com protecao no breakeven (com e sem realizacao parcial).
 if (args.has('--comparar-saida')) {
   const casos = [
