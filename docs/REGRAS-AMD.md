@@ -17,3 +17,15 @@ Validade: a faixa conta se terminou nas últimas 60 velas (5 horas).
 - **Backtest:** `backtest-comparar-amd` compara 6 variantes (sem filtro, AMD alinhado, só M, só D, AMD contra a zona como controle, tudo menos AMD). Só vira regra se melhorar nas duas metades do ano e tiver ≥ 100 operações.
 
 Hipótese H7. Não é regra comprovada.
+
+## Scalp dentro da acumulação (hipótese H8)
+
+Código: `lib/backtest/scalp.mjs`. Teste: `backtest-scalp-acumulacao`. Regras fixas antes do teste:
+
+- Só com fase A detectada e faixa ≥ US$ 2,50.
+- Compra no terço inferior da faixa, venda no superior. Nada no meio.
+- Alvo de US$ 1 líquido (lote 0,01 de ouro). Stop além do extremo da faixa + 0,1 ATR. Risco máximo de US$ 4.
+- No máximo 4 operações por faixa, uma posição por vez, expira em 2 horas.
+- Spread de US$ 0,30 e de US$ 0,50 (sensibilidade). Resultado em dólares, com as duas metades do ano.
+
+Só entra no alerta se o resultado ficar positivo nas duas metades e nos dois spreads.

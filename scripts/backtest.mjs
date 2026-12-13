@@ -8,6 +8,7 @@ import { gerarVelasSinteticas } from '../lib/fixtures.mjs';
 import { rodarBacktest } from '../lib/backtest/engine.mjs';
 import { resumir, agrupar } from '../lib/backtest/metricas.mjs';
 import { FILTROS_AMD } from '../lib/smc/amd.mjs';
+import { rodarScalp, resumirScalp } from '../lib/backtest/scalp.mjs';
 import { janelasAtivas } from '../lib/sessions.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -97,6 +98,20 @@ if (ist > -1) {
     let sem = 7; const rnd = () => (sem = (sem * 1664525 + 1013904223) % 4294967296) / 4294967296;
     const quebra = (n) => { let q = 0; for (let k = 0; k < 3000; k++) { let b = banca0; for (let j = 0; j < n; j++) { b += ops[Math.floor(rnd() * ops.length)].pnl; if (b <= 0) { q++; break; } } } return Math.round(100 * q / 3000); };
     console.log(`${cap} | ${ops.length} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro} | ${rs[Math.floor(rs.length / 2)].toFixed(2)} | ${quebra(50)}% | ${quebra(100)}% | ${quebra(250)}%`);
+  }
+  process.exit(0);
+}
+
+// --scalp-acumulacao : scalps de US$ 1 dentro da faixa de acumulacao (regras fixas, lote 0,01 = US$ 1 por US$ 1 de movimento).
+if (args.has('--scalp-acumulacao')) {
+  const meio = velas[Math.floor(velas.length / 2)].t;
+  console.log('\nCASO | operacoes | acerto% | acerto de equilibrio% | ganho medio | perda media | total US$ | US$ por operacao | pior queda US$ | pior sequencia de perdas | alvos/stops/expirados');
+  for (const [nome, sp] of [['spread 0,30', 0.3], ['spread 0,50', 0.5]]) {
+    const sn = rodarScalp(velas, { spread: sp });
+    for (const [rot, lista] of [['tudo', sn], ['1a metade', sn.filter((x) => x.t < meio)], ['2a metade', sn.filter((x) => x.t >= meio)]]) {
+      const r = resumirScalp(lista);
+      console.log(`${nome} ${rot} | ${r.operacoes} | ${r.acertoPct} | ${r.acertoEquilibrioPct} | ${r.ganhoMedio} | ${r.perdaMedia} | ${r.totalUSD} | ${r.porOperacaoUSD} | ${r.drawdownUSD} | ${r.piorSequenciaPerdas} | ${r.alvos}/${r.stops}/${r.expirados}`);
+    }
   }
   process.exit(0);
 }
