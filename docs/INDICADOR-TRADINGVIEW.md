@@ -1,0 +1,26 @@
+# Indicador do TradingView
+
+Arquivo: `tradingview/ouro-smc.pine` (Pine Script v5). Espelha as regras do sistema.
+
+## Como instalar
+
+1. Abra tradingview.com, entre na sua conta e abra o gráfico do ouro (XAUUSD) em **5 minutos**.
+2. Abaixo do gráfico, abra o **Editor de Pine**.
+3. Apague o texto de exemplo, cole o conteúdo de `ouro-smc.pine` e clique em **Adicionar ao gráfico**.
+4. Se aparecer erro vermelho, copie a mensagem e envie para ajuste.
+
+## O que ele mostra
+
+- Zonas FVG, OB, IFVG e BREAKER (caixas coloridas; apagam depois de tocadas e somem ao serem invalidadas).
+- Viés D1, H4 e H1 e o viés final, no painel.
+- Janelas de Tóquio, Hong Kong e Londres (fundo amarelo).
+- Setas de sinal com linhas de entrada (branca), stop (vermelha) e alvo (verde).
+- Fase AMD atual (A, M ou D) com a faixa tracejada.
+- Alerta "Ouro SMC: LIBERADO" (menu de alertas do TradingView).
+
+## Limites
+
+- O preço do TradingView vem de outra corretora: pode diferir alguns dólares da Exness. Use para ler a estrutura; a entrada confirme no terminal da Exness.
+- Não inclui o filtro de notícias nem a comparação entre fontes.
+- O alvo usa os swings que o gráfico carrega, então pode diferir um pouco do alerta do Telegram.
+- Nunca foi compilado nem comparado sinal a sinal com o código do sistema. Tratar como versão 0.1.
