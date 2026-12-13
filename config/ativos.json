@@ -1,0 +1,30 @@
+{
+  "_comentario": "Uma ficha por ativo. spreadUSD e riscoMaxPreco estao em unidades de PRECO (US$ por 1 unidade do ativo). unidadesPor001Lote = unidades do ativo em 0,01 lote (ouro: 1 onca; BTC: 0,01 BTC). riscoMaxUSD = perda maxima por operacao em US$ com 0,01 lote. Para trocar de ativo use a variavel ATIVO (padrao XAUUSD). Valores marcados 'estimado' precisam ser medidos antes de operar.",
+  "XAUUSD": {
+    "nome": "OURO",
+    "dukascopy": "xauusd",
+    "twelvedata": "XAU/USD",
+    "yahoo": "GC=F",
+    "spreadUSD": 0.30,
+    "unidadesPor001Lote": 1,
+    "riscoMaxUSD": 4,
+    "zonaProximaPreco": 5,
+    "janelas": "sessoes",
+    "noticiasUSD": true,
+    "estadoId": "ouro"
+  },
+  "BTCUSD": {
+    "nome": "BTC",
+    "dukascopy": "btcusd",
+    "twelvedata": "BTC/USD",
+    "yahoo": "BTC-USD",
+    "spreadUSD": 6.4,
+    "unidadesPor001Lote": 0.01,
+    "riscoMaxUSD": 4,
+    "zonaProximaPreco": 150,
+    "janelas": "24h",
+    "noticiasUSD": true,
+    "estadoId": "btcusd",
+    "_nota": "spread 6,40 visto no ticket do demo da Exness (estimado). Mercado 24h, inclusive fim de semana."
+  }
+}

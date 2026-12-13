@@ -65,3 +65,11 @@ test('variavel de ambiente vazia usa o padrao (nao vira 0)', async () => {
   assert.equal(CONFIG.spreadUSD, 0.3);
   delete process.env.MIN_RR; delete process.env.SPREAD_USD;
 });
+
+test('config multi-ativo: ficha do BTC e ouro padrao', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const rodar = (env) => JSON.parse(execFileSync('node', ['-e', "import('./lib/config.mjs').then(m=>console.log(JSON.stringify({s:m.CONFIG.simbolo,sp:m.CONFIG.spreadUSD,u:m.CONFIG.unidades,rp:m.CONFIG.riscoMaxPreco})))"], { env: { ...process.env, SPREAD_USD: '', RISCO_MAX_USD: '', ...env }, encoding: 'utf8' }));
+  assert.deepEqual(rodar({ ATIVO: '' }), { s: 'XAUUSD', sp: 0.3, u: 1, rp: 4 });
+  assert.deepEqual(rodar({ ATIVO: 'BTCUSD' }), { s: 'BTCUSD', sp: 6.4, u: 0.01, rp: 400 });
+  assert.deepEqual(rodar({ ATIVO: 'BTCUSD', SPREAD_USD: '0.3' }).sp, 6.4); // SPREAD_USD nao contamina outros ativos
+});

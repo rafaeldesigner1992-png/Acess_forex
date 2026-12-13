@@ -23,11 +23,11 @@ const FIXTURE = args.has('--fixture');
 const SECO = args.has('--seco') || FIXTURE;
 const TF_MIN = 5;
 const cfg = JSON.parse(readFileSync(new URL('../config/janelas.json', import.meta.url)));
-const ARQ_ESTADO = new URL('../out/estado.json', import.meta.url);
+const ARQ_ESTADO = new URL(`../out/estado-${CONFIG.simbolo}.json`, import.meta.url);
 
 async function lerEstado() {
   if (!SECO && db.enabled()) {
-    const r = await db.query("select estado from estado_painel where id = 'ouro'");
+    const r = await db.query("select estado from estado_painel where id = $1", [CONFIG.ativo.estadoId]);
     return r[0]?.estado ?? null;
   }
   return existsSync(ARQ_ESTADO) ? JSON.parse(readFileSync(ARQ_ESTADO, 'utf8')) : null;
@@ -36,7 +36,7 @@ async function gravarEstado(e) {
   if (FIXTURE) return;
   if (!SECO && db.enabled()) {
     await db.query(
-      "insert into estado_painel (id, estado, atualizado_em) values ('ouro', $1, now()) on conflict (id) do update set estado = excluded.estado, atualizado_em = now()", [e]);
+      "insert into estado_painel (id, estado, atualizado_em) values ($2, $1, now()) on conflict (id) do update set estado = excluded.estado, atualizado_em = now()", [e, CONFIG.ativo.estadoId]);
   } else {
     mkdirSync(new URL('../out/', import.meta.url), { recursive: true });
     writeFileSync(ARQ_ESTADO, JSON.stringify(e, null, 2));
@@ -46,7 +46,7 @@ async function gravarEstado(e) {
 // Reprova o plano cujo stop (em US$ por 0,01 lote, spread incluso) passa do limite da banca.
 function limitarRisco(p) {
   if (!p || !CONFIG.riscoMaxUSD) return p;
-  return p.risco + CONFIG.spreadUSD > CONFIG.riscoMaxUSD ? { ...p, aprovado: false, motivoReprovacao: 'stop acima do limite' } : p;
+  return p.risco + CONFIG.spreadUSD > CONFIG.riscoMaxPreco ? { ...p, aprovado: false, motivoReprovacao: 'stop acima do limite' } : p;
 }
 
 async function main() {
@@ -59,7 +59,7 @@ async function main() {
   if (candles.length < 100) { console.log('Poucas velas; abortando.', info.erros); return; }
 
   let calendario = [];
-  if (!FIXTURE) { try { calendario = await buscarCalendarioUSD(); } catch (e) { info.erros.push('calendario: ' + e.message); } }
+  if (!FIXTURE && CONFIG.ativo.noticiasUSD) { try { calendario = await buscarCalendarioUSD(); } catch (e) { info.erros.push('calendario: ' + e.message); } }
 
   const w = candles.slice(-300);
   const ultimo = w.length - 1;
@@ -67,7 +67,7 @@ async function main() {
   // D1 precisa de ~50 dias: as velas M5 ao vivo cobrem so ~3 semanas, entao buscamos o diario a parte (1 requisicao).
   let d1 = null;
   if (!FIXTURE && CONFIG.flags.twelvedata) {
-    try { d1 = await twelvedata.velas({ tf: 'D1', quantidade: 120 }); } catch (e) { info.erros.push('D1: ' + e.message); }
+    try { d1 = await twelvedata.velas({ simbolo: CONFIG.ativo.twelvedata, tf: 'D1', quantidade: 120 }); } catch (e) { info.erros.push('D1: ' + e.message); }
   }
   const vies = criarViesMultiTF(candles, { d1 })(agoraMs);
 
@@ -82,7 +82,9 @@ async function main() {
 
   const janelas = FIXTURE || args.has('--forcar-janela')
     ? [{ nome: 'TESTE', tz: 'UTC', inicio: '00:00', fim: '23:59', dias: [1, 2, 3, 4, 5, 6, 7], ativa: true }]
-    : cfg.janelas;
+    : CONFIG.ativo.janelas === '24h'
+      ? [{ nome: '24h', tz: 'UTC', inicio: '00:00', fim: '24:00', dias: [1, 2, 3, 4, 5, 6, 7], ativa: true }]
+      : cfg.janelas;
 
   const sem = decidir({
     agoraMs, janelas, bloqueio: cfg.bloqueio_noticia_vermelha, calendario,
@@ -97,17 +99,18 @@ async function main() {
     estado: sem.estado,
     sinaisChaves: sem.sinais.map((x) => x.chave),
     zonasChaves: mapa.map((x) => x.chave),
-    proximasChaves: mapa.filter((x) => x.distancia <= cfg.zona_proxima_usd).map((x) => x.chave),
+    proximasChaves: mapa.filter((x) => x.distancia <= CONFIG.ativo.zonaProximaPreco).map((x) => x.chave),
     atualizadoEm: new Date(agoraMs).toISOString(),
   };
 
   const prev = await lerEstado();
   const evs = eventos(prev, atual);
   const msgs = montarMensagens(evs, {
-    agoraMs, preco, vies, estado: sem.estado, motivos: sem.motivos, janelas: sem.janelas, liberados: sem.sinais, mapa,
+    ativoNome: CONFIG.ativo.nome, agoraMs, preco, vies, estado: sem.estado, motivos: sem.motivos, janelas: sem.janelas, liberados: sem.sinais, mapa,
   });
 
   if (!FIXTURE && agoraMs - candles.at(-1).t > 20 * 60000) info.erros.push(`ultima vela fechada ha ${Math.round((agoraMs - candles.at(-1).t) / 60000)} min (mercado fechado ou fonte atrasada)`);
+  console.log(`Ativo: ${CONFIG.simbolo} | spread ${CONFIG.spreadUSD} | risco max US$ ${CONFIG.riscoMaxUSD} (${CONFIG.riscoMaxPreco} em preco)`);
   console.log(`Diagnostico: ${candles.length} velas M5 de ${new Date(candles[0].t).toISOString()} a ${new Date(candles.at(-1).t).toISOString()} | vies D1=${vies.D1} H4=${vies.H4} H1=${vies.H1} final=${vies.final} | AMD: ${(() => { const a = detectarAMD(candles); return a ? `${a.fase}${a.direcao ? ' ' + a.direcao : ''} (faixa ${a.min.toFixed(2)}-${a.max.toFixed(2)})` : 'nenhum'; })()} | zonas ativas: ${lista.filter((x) => x.zona.estado === 'ativa').length}, aprovadas: ${lista.filter((x) => x.plano?.aprovado).length}`);
   console.log(`Estado: ${sem.estado} | preco ${preco.toFixed(2)} | vies ${vies.final} | fonte ${info.fonte} | zonas no mapa: ${mapa.length} | eventos: ${evs.map((e) => e.tipo).join(',') || 'nenhum'}`);
   if (info.erros.length) console.log('Avisos:', info.erros.join(' | '));
