@@ -42,3 +42,13 @@ test('resample agrupa M5 em M15', () => {
   assert.equal(r[0].h, 103);
   assert.equal(r[0].l, 99);
 });
+
+test('vies D1 usa velas diarias quando fornecidas', async () => {
+  const { criarViesMultiTF } = await import('../lib/smc/vies.mjs');
+  const dia = 86400000, t0 = Date.UTC(2026, 0, 1);
+  const d1 = Array.from({ length: 120 }, (_, i) => ({ t: t0 + i * dia, o: 100 + i, h: 101 + i, l: 99 + i, c: 100 + i, v: 0 }));
+  const m5 = [{ t: t0 + 119 * dia, o: 219, h: 220, l: 218, c: 219, v: 0 }];
+  const agora = t0 + 121 * dia;
+  assert.equal(criarViesMultiTF(m5, { d1 })(agora).D1, 'alta');
+  assert.equal(criarViesMultiTF(m5)(agora).D1, 'neutro');
+});

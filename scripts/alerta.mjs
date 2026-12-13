@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { CONFIG } from '../lib/config.mjs';
 import * as db from '../lib/db.mjs';
 import { obterCandlesComConferencia } from '../lib/providers/index.mjs';
+import * as twelvedata from '../lib/providers/twelvedata.mjs';
 import { gerarVelasSinteticas } from '../lib/fixtures.mjs';
 import { construirZonas, chave } from '../lib/smc/detect.mjs';
 import { planejar } from '../lib/smc/plano.mjs';
@@ -62,7 +63,12 @@ async function main() {
   const w = candles.slice(-300);
   const ultimo = w.length - 1;
   const preco = w[ultimo].c;
-  const vies = criarViesMultiTF(candles)(agoraMs);
+  // D1 precisa de ~50 dias: as velas M5 ao vivo cobrem so ~3 semanas, entao buscamos o diario a parte (1 requisicao).
+  let d1 = null;
+  if (!FIXTURE && CONFIG.flags.twelvedata) {
+    try { d1 = await twelvedata.velas({ tf: 'D1', quantidade: 120 }); } catch (e) { info.erros.push('D1: ' + e.message); }
+  }
+  const vies = criarViesMultiTF(candles, { d1 })(agoraMs);
 
   const lista = construirZonas(w)
     .filter((z) => z.estado !== 'invalidada')
