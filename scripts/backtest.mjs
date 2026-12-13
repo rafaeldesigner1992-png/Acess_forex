@@ -54,6 +54,23 @@ if (iv > -1) {
   process.exit(0);
 }
 
+// --varrer-rr 3,4,6,8 : mesmo historico com varios RR minimos (spread fixo da configuracao).
+const ir = process.argv.indexOf('--varrer-rr');
+if (ir > -1) {
+  const lista = String(process.argv[ir + 1] || '').split(',').map(Number).filter((x) => x > 0);
+  console.log(`\nRR MINIMO | fechados | acerto% | acerto de equilibrio% | RR medio | expectativa R | fator lucro | pior sequencia R | maior seq. de stops (media 1 em 20 vezes)`);
+  for (const rr of lista) {
+    const sn = rodarBacktest(velas, { minRR: rr, spread: CONFIG.spreadUSD });
+    const r = resumir(sn);
+    let atual = 0; const seqs = [];
+    for (const x of sn) { if (x.resultado === 'stop') atual++; else if (x.resultado === 'alvo') { seqs.push(atual); atual = 0; } }
+    seqs.push(atual); seqs.sort((a, b) => a - b);
+    const eq = (100 / (1 + r.rrPrevistoMedio)).toFixed(1);
+    console.log(`${String(rr).padEnd(9)} | ${r.fechados} | ${r.taxaAcertoPct} | ${eq} | ${r.rrPrevistoMedio} | ${r.expectativaR} | ${r.fatorLucro} | ${r.drawdownMaxR} | ${seqs[Math.floor(seqs.length * 0.95)] ?? 0} (max ${seqs.at(-1) ?? 0})`);
+  }
+  process.exit(0);
+}
+
 const sinais = rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD });
 
 // --banca 30 [--lote 0.01] : converte cada operacao em dolares (0,01 lote de ouro = 1 oz = US$1 por US$1 de movimento).
