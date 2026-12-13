@@ -41,6 +41,12 @@ async function gravarEstado(e) {
   }
 }
 
+// Reprova o plano cujo stop (em US$ por 0,01 lote, spread incluso) passa do limite da banca.
+function limitarRisco(p) {
+  if (!p || !CONFIG.riscoMaxUSD) return p;
+  return p.risco + CONFIG.spreadUSD > CONFIG.riscoMaxUSD ? { ...p, aprovado: false, motivoReprovacao: 'stop acima do limite' } : p;
+}
+
 async function main() {
   let candles, info = { divergente: false, fonte: 'sintetico', erros: [] };
   if (FIXTURE) candles = gerarVelasSinteticas(2500);
@@ -62,7 +68,7 @@ async function main() {
     .filter((z) => z.estado !== 'invalidada')
     .map((z) => ({
       zona: z, chave: chave(z),
-      plano: planejar(z, w, ultimo, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD }),
+      plano: limitarRisco(planejar(z, w, ultimo, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD })),
       distancia: z.direcao === 'alta' ? preco - z.max : z.min - preco,
       tocadaAgora: z.toqueIdx === ultimo,
     }));
@@ -73,7 +79,7 @@ async function main() {
 
   const sem = decidir({
     agoraMs, janelas, bloqueio: cfg.bloqueio_noticia_vermelha, calendario,
-    divergente: info.divergente, fonteOk: candles.length >= 100, biasHTF: vies.final, zonas: lista,
+    divergente: info.divergente, fonteOk: candles.length >= 100 && (FIXTURE || agoraMs - candles.at(-1).t <= 20 * 60000), biasHTF: vies.final, zonas: lista,
   });
 
   const mapa = lista
@@ -94,6 +100,7 @@ async function main() {
     agoraMs, preco, vies, estado: sem.estado, motivos: sem.motivos, janelas: sem.janelas, liberados: sem.sinais, mapa,
   });
 
+  if (!FIXTURE && agoraMs - candles.at(-1).t > 20 * 60000) info.erros.push(`ultima vela fechada ha ${Math.round((agoraMs - candles.at(-1).t) / 60000)} min (mercado fechado ou fonte atrasada)`);
   console.log(`Estado: ${sem.estado} | preco ${preco.toFixed(2)} | vies ${vies.final} | fonte ${info.fonte} | zonas no mapa: ${mapa.length} | eventos: ${evs.map((e) => e.tipo).join(',') || 'nenhum'}`);
   if (info.erros.length) console.log('Avisos:', info.erros.join(' | '));
   for (const m of msgs) await enviar(m, { seco: SECO });

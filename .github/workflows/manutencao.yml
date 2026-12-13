@@ -29,6 +29,8 @@ on:
           - backtest-comparar-saida
           - backtest-limite-stop
           - backtest-validar
+          - alerta-seco
+          - alerta-enviar-teste
           - backtest-varrer-rr
           - exportar-m1-log
           - backtest-banco-e-gravar
@@ -56,6 +58,7 @@ jobs:
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MIN_RR: ${{ vars.MIN_RR }}
+          RISCO_MAX_USD: ${{ vars.RISCO_MAX_USD }}
           SPREAD_USD: ${{ vars.SPREAD_USD }}
           COMANDO: ${{ inputs.comando }}
           DE: ${{ inputs.de }}
@@ -70,6 +73,8 @@ jobs:
             backtest-banco)             node scripts/backtest.mjs --db ;;
             exportar-m1-log)            node scripts/exportar-m1.mjs --de "$DE" --ate "$ATE" ;;
             backtest-varrer-rr)         node scripts/backtest.mjs --db --varrer-rr 3,4,5,6,8 ;;
+            alerta-seco)                node scripts/alerta.mjs --seco ;;
+            alerta-enviar-teste)        node scripts/alerta.mjs --forcar-janela ;;
             backtest-validar)           node scripts/backtest.mjs --db --validar ;;
             backtest-limite-stop)       node scripts/backtest.mjs --db --varrer-stop 1.5,2,3,4,6 --banca 30 ;;
             backtest-comparar-saida)    node scripts/backtest.mjs --db --comparar-saida ;;
