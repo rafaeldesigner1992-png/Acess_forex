@@ -58,5 +58,8 @@ const sinais = rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spread
 console.log('\nGERAL', resumir(sinais));
 console.log('\nPOR TIPO', agrupar(sinais, (s) => s.tipo));
 console.log('\nPOR SESSAO', agrupar(sinais, (s) => nomeSessao(s.t)));
+const porMes = agrupar(sinais, (s) => new Date(s.t).toISOString().slice(0, 7));
+console.log('\nPOR MES (mes | fechados | acerto% | expectativa R | fator lucro)');
+for (const [mes, r] of Object.entries(porMes).sort()) console.log(`${mes} | ${r.fechados} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro}`);
 
 if (args.has('--gravar')) { await gravar(sinais); console.log(`\nGravados ${sinais.length} sinais no Neon (modo=backtest).`); }
