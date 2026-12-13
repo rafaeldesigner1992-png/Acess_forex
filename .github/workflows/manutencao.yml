@@ -24,6 +24,7 @@ on:
           - backfill-1-lote
           - importar-dukascopy
           - backtest-banco
+          - backtest-varrer-spread
           - backtest-banco-e-gravar
           - classificar-noticias
 
@@ -61,6 +62,7 @@ jobs:
             backfill-1-lote)            node scripts/backfill.mjs --tf M5 --lotes 1 ;;
             importar-dukascopy)         node scripts/importar-dukascopy.mjs --de "$DE" --ate "$ATE" ;;
             backtest-banco)             node scripts/backtest.mjs --db ;;
+            backtest-varrer-spread)     node scripts/backtest.mjs --db --varrer-spread 0.3,0.5,1,2,3.5 ;;
             backtest-banco-e-gravar)    node scripts/backtest.mjs --db --gravar ;;
             classificar-noticias)       node scripts/classificar-noticias.mjs ;;
             *) echo "comando desconhecido"; exit 1 ;;

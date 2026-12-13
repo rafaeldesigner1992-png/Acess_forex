@@ -42,6 +42,18 @@ async function gravar(sinais) {
 const velas = await carregar();
 console.log(`Velas: ${velas.length} (${args.has('--fixture') ? 'SINTETICAS: resultado sem significado' : 'banco'})`);
 
+// --varrer-spread 0.3,0.7,1,2,3.5 : roda o mesmo historico com varios spreads e mostra so o resumo de cada um.
+const iv = process.argv.indexOf('--varrer-spread');
+if (iv > -1) {
+  const lista = String(process.argv[iv + 1] || '').split(',').map(Number).filter((x) => x >= 0);
+  console.log('\nSPREAD (USD) | sinais | acerto% | RR previsto medio | expectativa R | fator lucro | pior sequencia R');
+  for (const sp of lista) {
+    const r = resumir(rodarBacktest(velas, { minRR: CONFIG.minRR, spread: sp }));
+    console.log(`${String(sp).padEnd(12)} | ${r.fechados} | ${r.taxaAcertoPct} | ${r.rrPrevistoMedio} | ${r.expectativaR} | ${r.fatorLucro} | ${r.drawdownMaxR}`);
+  }
+  process.exit(0);
+}
+
 const sinais = rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD });
 console.log('\nGERAL', resumir(sinais));
 console.log('\nPOR TIPO', agrupar(sinais, (s) => s.tipo));
