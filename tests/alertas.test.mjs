@@ -56,3 +56,12 @@ test('mensagem de LIBERADO traz entrada, stop, alvo e RR', () => {
   assert.match(m, /Stop: 2649\.50/);
   assert.match(m, /1:3\.40/);
 });
+
+test('variavel de ambiente vazia usa o padrao (nao vira 0)', async () => {
+  process.env.MIN_RR = '';
+  process.env.SPREAD_USD = '';
+  const { CONFIG } = await import('../lib/config.mjs?vazio=' + Date.now());
+  assert.equal(CONFIG.minRR, 3);
+  assert.equal(CONFIG.spreadUSD, 0.3);
+  delete process.env.MIN_RR; delete process.env.SPREAD_USD;
+});
