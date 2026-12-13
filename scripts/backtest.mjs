@@ -7,6 +7,7 @@ import * as db from '../lib/db.mjs';
 import { gerarVelasSinteticas } from '../lib/fixtures.mjs';
 import { rodarBacktest } from '../lib/backtest/engine.mjs';
 import { resumir, agrupar } from '../lib/backtest/metricas.mjs';
+import { FILTROS_AMD } from '../lib/smc/amd.mjs';
 import { janelasAtivas } from '../lib/sessions.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -96,6 +97,19 @@ if (ist > -1) {
     let sem = 7; const rnd = () => (sem = (sem * 1664525 + 1013904223) % 4294967296) / 4294967296;
     const quebra = (n) => { let q = 0; for (let k = 0; k < 3000; k++) { let b = banca0; for (let j = 0; j < n; j++) { b += ops[Math.floor(rnd() * ops.length)].pnl; if (b <= 0) { q++; break; } } } return Math.round(100 * q / 3000); };
     console.log(`${cap} | ${ops.length} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro} | ${rs[Math.floor(rs.length / 2)].toFixed(2)} | ${quebra(50)}% | ${quebra(100)}% | ${quebra(250)}%`);
+  }
+  process.exit(0);
+}
+
+// --comparar-amd : o AMD (acumulacao > manipulacao > distribuicao) melhora o resultado? Regras fixas, uma rodada por variante, com meio-ano separado.
+if (args.has('--comparar-amd')) {
+  const meio = velas[Math.floor(velas.length / 2)].t;
+  const casos = [['sem filtro', null], ['AMD alinhado (M ou D)', FILTROS_AMD.alinhado], ['so manipulacao (M)', FILTROS_AMD.so_M], ['so distribuicao (D)', FILTROS_AMD.so_D], ['AMD CONTRA a zona (controle)', FILTROS_AMD.contra], ['tudo menos AMD alinhado', FILTROS_AMD.sem_amd]];
+  console.log('\nVARIANTE | fechados | acerto% | expectativa R | fator lucro | pior sequencia R | exp. 1a metade | exp. 2a metade (fechados)');
+  for (const [nome, filtro] of casos) {
+    const sn = rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD, filtro });
+    const r = resumir(sn), a = resumir(sn.filter((x) => x.t < meio)), b = resumir(sn.filter((x) => x.t >= meio));
+    console.log(`${nome} | ${r.fechados} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro} | ${r.drawdownMaxR} | ${a.expectativaR} (${a.fechados}) | ${b.expectativaR} (${b.fechados})`);
   }
   process.exit(0);
 }

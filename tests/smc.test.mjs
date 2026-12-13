@@ -52,3 +52,30 @@ test('vies D1 usa velas diarias quando fornecidas', async () => {
   assert.equal(criarViesMultiTF(m5, { d1 })(agora).D1, 'alta');
   assert.equal(criarViesMultiTF(m5)(agora).D1, 'neutro');
 });
+
+test('AMD: faixa, varrida da minima e distribuicao para cima', async () => {
+  const { detectarAMD } = await import('../lib/smc/amd.mjs');
+  const t0 = Date.UTC(2026, 0, 5), m5 = 300000;
+  const v = (i, o, h, l, c) => ({ t: t0 + i * m5, o, h, l, c, v: 0 });
+  const c = [];
+  // 20 velas de ruido com amplitude maior para ATR estavel, depois 30 velas laterais estreitas
+  for (let i = 0; i < 30; i++) c.push(v(i, 100, 101, 99, 100));
+  for (let i = 30; i < 60; i++) c.push(v(i, 100, 100.6, 99.4, i % 2 ? 100.2 : 99.8));
+  assert.equal(detectarAMD(c)?.fase, 'A');
+  c.push(v(60, 99.8, 100, 98.5, 99.9));              // varre a minima e volta para dentro
+  const m = detectarAMD(c);
+  assert.equal(m.fase, 'M'); assert.equal(m.direcao, 'alta');
+  c.push(v(61, 99.9, 101.5, 99.8, 101.2));           // fecha acima do meio da faixa
+  assert.equal(detectarAMD(c).fase, 'D');
+});
+
+test('AMD: rompimento que nao volta nao e manipulacao', async () => {
+  const { detectarAMD } = await import('../lib/smc/amd.mjs');
+  const t0 = Date.UTC(2026, 0, 5), m5 = 300000;
+  const v = (i, o, h, l, c) => ({ t: t0 + i * m5, o, h, l, c, v: 0 });
+  const c = [];
+  for (let i = 0; i < 30; i++) c.push(v(i, 100, 101, 99, 100));
+  for (let i = 30; i < 60; i++) c.push(v(i, 100, 100.6, 99.4, i % 2 ? 100.2 : 99.8));
+  for (let i = 60; i < 66; i++) c.push(v(i, 99, 99.2, 97 - (i - 60), 97.5 - (i - 60)));
+  assert.equal(detectarAMD(c), null);
+});
