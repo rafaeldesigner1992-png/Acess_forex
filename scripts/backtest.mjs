@@ -55,6 +55,38 @@ if (iv > -1) {
 }
 
 const sinais = rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD });
+
+// --banca 30 [--lote 0.01] : converte cada operacao em dolares (0,01 lote de ouro = 1 oz = US$1 por US$1 de movimento).
+const ib = process.argv.indexOf('--banca');
+if (ib > -1) {
+  const banca0 = Number(process.argv[ib + 1]);
+  const il = process.argv.indexOf('--lote');
+  const oz = (il > -1 ? Number(process.argv[il + 1]) : 0.01) * 100;
+  const ops = sinais.filter((s) => s.rrReal !== null && s.rrReal !== undefined)
+    .map((s) => ({ t: s.t, risco: (s.risco + CONFIG.spreadUSD) * oz, pnl: s.rrReal * (s.risco + CONFIG.spreadUSD) * oz }));
+  const riscos = ops.map((o) => o.risco).sort((a, b) => a - b);
+  const q = (p) => riscos[Math.min(riscos.length - 1, Math.floor(p * riscos.length))];
+  console.log(`\nBANCA US$${banca0}, lote ${oz / 100}: ${ops.length} operacoes`);
+  console.log(`Risco por operacao (US$ perdido se der stop): mediano ${q(0.5).toFixed(2)} | 90% ate ${q(0.9).toFixed(2)} | maximo ${riscos.at(-1).toFixed(2)}`);
+  console.log(`Em % da banca inicial: mediano ${(100 * q(0.5) / banca0).toFixed(0)}% | 90% ate ${(100 * q(0.9) / banca0).toFixed(0)}%`);
+  // Historia real, na ordem
+  let b = banca0, min = banca0, quebrou = null;
+  for (const o of ops) { b += o.pnl; min = Math.min(min, b); if (b <= 0 && !quebrou) { quebrou = new Date(o.t).toISOString().slice(0, 10); } }
+  console.log(`Na ordem real: saldo final ${b.toFixed(2)}, minimo ${min.toFixed(2)}${quebrou ? `, QUEBROU em ${quebrou}` : ''}`);
+  // Ordens aleatorias das mesmas operacoes (mostra o quanto a sorte da sequencia pesa)
+  let sem = 42; const rnd = () => (sem = (sem * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  for (const n of [50, 100, 250]) {
+    let quebra = 0; const fin = [];
+    for (let k = 0; k < 3000; k++) {
+      let s2 = banca0, morreu = false;
+      for (let j = 0; j < n; j++) { s2 += ops[Math.floor(rnd() * ops.length)].pnl; if (s2 <= 0) { morreu = true; break; } }
+      if (morreu) quebra++; else fin.push(s2);
+    }
+    fin.sort((a, c) => a - c);
+    console.log(`Apos ${n} operacoes (3000 sorteios): quebra ${(100 * quebra / 3000).toFixed(0)}% | saldo mediano dos que sobrevivem ${fin.length ? fin[Math.floor(fin.length / 2)].toFixed(2) : '-'}`);
+  }
+  process.exit(0);
+}
 console.log('\nGERAL', resumir(sinais));
 console.log('\nPOR TIPO', agrupar(sinais, (s) => s.tipo));
 console.log('\nPOR SESSAO', agrupar(sinais, (s) => nomeSessao(s.t)));

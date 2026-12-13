@@ -25,6 +25,7 @@ on:
           - importar-dukascopy
           - backtest-banco
           - backtest-varrer-spread
+          - backtest-banca-30
           - exportar-m1-log
           - backtest-banco-e-gravar
           - classificar-noticias
@@ -64,6 +65,7 @@ jobs:
             importar-dukascopy)         node scripts/importar-dukascopy.mjs --de "$DE" --ate "$ATE" ;;
             backtest-banco)             node scripts/backtest.mjs --db ;;
             exportar-m1-log)            node scripts/exportar-m1.mjs --de "$DE" --ate "$ATE" ;;
+            backtest-banca-30)          node scripts/backtest.mjs --db --banca 30 --lote 0.01 ;;
             backtest-varrer-spread)     node scripts/backtest.mjs --db --varrer-spread 0.3,0.5,1,2,3.5 ;;
             backtest-banco-e-gravar)    node scripts/backtest.mjs --db --gravar ;;
             classificar-noticias)       node scripts/classificar-noticias.mjs ;;
