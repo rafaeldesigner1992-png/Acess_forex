@@ -43,3 +43,18 @@ test('metricas: acerto, expectativa e fator de lucro', () => {
   assert.equal(m.fatorLucro, 1.5);
   assert.equal(m.amostraSuficiente, false);
 });
+
+test('saida com parcial em 3R e stop na entrada', async () => {
+  const { resolver } = await import('../lib/backtest/engine.mjs');
+  const p = { entrada: 100, stop: 99, alvo: 106, risco: 1, rr: 6 };
+  const o = { maxVelas: 10, spread: 0, tfMin: 5, saida: { nivelR: 3, fracao: 0.5 } };
+  const v = (h, l) => ({ t: 0, o: 100, h, l, c: 100 });
+  // toque, depois bate 3R (103), depois volta a entrada: 0,5*3 + 0,5*0 = 1,5
+  assert.equal(resolver([v(100.5, 100.1), v(103.5, 100.2), v(101, 99.9)], 0, 'alta', p, o).rrReal, 1.5);
+  // toque, 3R, depois alvo (106): 0,5*3 + 0,5*6 = 4,5
+  assert.equal(resolver([v(100.5, 100.1), v(103.5, 100.2), v(106.5, 102)], 0, 'alta', p, o).rrReal, 4.5);
+  // stop antes de 3R: -1
+  assert.equal(resolver([v(100.5, 100.1), v(101, 98.5)], 0, 'alta', p, o).rrReal, -1);
+  // sem saida especial continua igual: alvo = +6
+  assert.equal(resolver([v(100.5, 100.1), v(106.5, 100.2)], 0, 'alta', p, { ...o, saida: null }).rrReal, 6);
+});

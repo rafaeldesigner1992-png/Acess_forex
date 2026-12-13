@@ -54,6 +54,25 @@ if (iv > -1) {
   process.exit(0);
 }
 
+// --comparar-saida : compara a saida original com protecao no breakeven (com e sem realizacao parcial).
+if (args.has('--comparar-saida')) {
+  const casos = [
+    ['original (stop ou alvo)', null],
+    ['50% em 3R + stop na entrada', { nivelR: 3, fracao: 0.5 }],
+    ['so stop na entrada em 3R (sem parcial)', { nivelR: 3, fracao: 0 }],
+    ['so stop na entrada em 2R (sem parcial)', { nivelR: 2, fracao: 0 }],
+    ['so stop na entrada em 1R (sem parcial)', { nivelR: 1, fracao: 0 }],
+  ];
+  console.log('\nSAIDA | fechados | acerto% | expectativa R | fator lucro | pior sequencia R | % operacoes que fecharam em ~zero (parcial)');
+  for (const [nome, saida] of casos) {
+    const sn = rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD, saida });
+    const r = resumir(sn);
+    const par = sn.filter((x) => x.resultado === 'parcial').length;
+    console.log(`${nome} | ${r.fechados} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro} | ${r.drawdownMaxR} | ${par}`);
+  }
+  process.exit(0);
+}
+
 // --varrer-rr 3,4,6,8 : mesmo historico com varios RR minimos (spread fixo da configuracao).
 const ir = process.argv.indexOf('--varrer-rr');
 if (ir > -1) {
