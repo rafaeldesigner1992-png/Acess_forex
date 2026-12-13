@@ -54,6 +54,32 @@ if (iv > -1) {
   process.exit(0);
 }
 
+// --validar : (1) duas metades do historico, sem ajustar nada entre elas; (2) chance de quebrar por tamanho de banca.
+if (args.has('--validar')) {
+  const corte = Date.parse('2026-07-01T00:00:00Z');
+  const todos = rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD });
+  const linha = (nome, sn) => { const r = resumir(sn); return `${nome} | ${r.fechados} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro} | ${r.drawdownMaxR}`; };
+  console.log('\nFORA DA AMOSTRA (regras fixas, nada foi ajustado) | fechados | acerto% | expectativa R | fator lucro | pior sequencia R');
+  console.log(linha('1o semestre (jan-jun)', todos.filter((x) => x.t < corte)));
+  console.log(linha('2o semestre (jul-dez)', todos.filter((x) => x.t >= corte)));
+  console.log(linha('tudo', todos));
+  const ate = (cap) => (cap ? rodarBacktest(velas, { minRR: CONFIG.minRR, spread: CONFIG.spreadUSD, filtro: ({ plano }) => plano.risco + CONFIG.spreadUSD <= cap }) : todos);
+  let sem = 11; const rnd = () => (sem = (sem * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  console.log('\nBANCA | limite de stop | operacoes | expectativa R | quebra em 100 | quebra em 250 | saldo mediano em 250 (quem sobrevive) | risco mediano % da banca');
+  for (const cap of [0, 4]) {
+    const sn = ate(cap);
+    const ops = sn.filter((x) => x.rrReal !== null && x.rrReal !== undefined).map((x) => ({ risco: x.risco + CONFIG.spreadUSD, pnl: x.rrReal * (x.risco + CONFIG.spreadUSD) }));
+    const rs = ops.map((o) => o.risco).sort((a, b) => a - b); const med = rs[Math.floor(rs.length / 2)];
+    const r = resumir(sn);
+    for (const banca of [30, 80, 150, 300]) {
+      const sim = (n) => { let q = 0; const fin = []; for (let k = 0; k < 3000; k++) { let b = banca, morreu = false; for (let j = 0; j < n; j++) { b += ops[Math.floor(rnd() * ops.length)].pnl; if (b <= 0) { morreu = true; break; } } if (morreu) q++; else fin.push(b); } fin.sort((a, c) => a - c); return { q: Math.round(100 * q / 3000), med: fin.length ? fin[Math.floor(fin.length / 2)] : 0 }; };
+      const a = sim(100), b = sim(250);
+      console.log(`US$${banca} | ${cap ? 'ate US$' + cap : 'sem limite'} | ${ops.length} | ${r.expectativaR} | ${a.q}% | ${b.q}% | ${b.med.toFixed(0)} | ${(100 * med / banca).toFixed(1)}%`);
+    }
+  }
+  process.exit(0);
+}
+
 // --varrer-stop 2,3,4,6 [--banca 30] : limita o stop (US$ por 0,01 lote, spread incluso) e mostra expectativa e chance de quebrar a banca.
 const ist = process.argv.indexOf('--varrer-stop');
 if (ist > -1) {
