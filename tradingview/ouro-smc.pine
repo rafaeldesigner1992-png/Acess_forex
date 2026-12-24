@@ -66,6 +66,7 @@ mostraH4  = input.bool(true, "Mostrar zonas FVG/OB do H4", group=gT)
 mostraH1  = input.bool(true, "Mostrar zonas FVG/OB do H1", group=gT)
 nHtf      = input.int(3, "Zonas H4/H1 mostradas (as mais proximas do preco)", minval=1, maxval=8, group=gT)
 candDist  = input.float(6.0, "Zona de entrada candidata: ate (x ATR) do preco", step=0.5, minval=1.0, group=gT)
+candNota  = input.int(3, "Zona de entrada: nota minima (0-6) para aceitar o alvo na liquidez seguinte", minval=0, maxval=6, group=gT)
 soPD      = input.bool(false, "Liberar sinal e armada SO a favor do premio/desconto diario (compra em desconto, venda em premio)", group=gT)
 
 gD = "Direcionamento, liquidez e estrutura"
@@ -819,11 +820,11 @@ f_cand_show(bool ach, int d, float mn, float mx, float ent, float stp, float alv
     string lado = d == 1 ? "COMPRA" : "VENDA"
     table.cell(painelM, 0, row, "Entrada " + lado, text_color=color.white, text_size=size.small)
     if ach
-        string st = ok ? (liq ? "APROVADA (alvo na liquidez seguinte)" : "APROVADA") : (na(rr) ? "sem alvo (nao entrar)" : "RR 1:" + str.tostring(rr, "#.0") + " < " + str.tostring(minRR, "#.0") + " (nao entrar)")
+        string st = ok ? (not liq ? "APROVADA (regra validada)" : sc >= candNota ? "ALVO LONGE (hipotese, so demo)" : "nota baixa (nao entrar)") : (na(rr) ? "sem alvo (nao entrar)" : "RR 1:" + str.tostring(rr, "#.0") + " < " + str.tostring(minRR, "#.0") + " (nao entrar)")
         array.push(hBx, box.new(math.max(idx, bar_index - 300), mx, bar_index + 25, mn, border_color=cor, border_width=2, bgcolor=color.new(cor, 75), text="ENTRADA " + lado + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=color.white, text_size=size.small, text_halign=text.align_right))
         if not na(alvo) and not na(rr)
             f_trace(true, ent, stp, alvo, rr, "ENTRADA " + lado, cor)
-        table.cell(painelM, 1, row, f_fmt(mn) + "–" + f_fmt(mx) + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=ok ? color.lime : color.orange, text_size=size.small)
+        table.cell(painelM, 1, row, f_fmt(mn) + "–" + f_fmt(mx) + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=ok and not liq ? color.lime : ok and liq and sc >= candNota ? color.yellow : color.orange, text_size=size.small)
     else
         table.cell(painelM, 1, row, "nenhuma zona ao alcance", text_color=color.gray, text_size=size.small)
 
