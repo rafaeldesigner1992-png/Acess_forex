@@ -52,6 +52,12 @@ elMinATR  = input.float(3.0, "Perna minima (x ATR)", step=0.5, group=gE)
 fibLo     = input.float(0.5, "Zona de Elliott: de (fracao da perna)", step=0.05, minval=0.1, maxval=0.9, group=gE)
 fibHi     = input.float(0.786, "Zona de Elliott: ate (fracao da perna)", step=0.01, minval=0.2, maxval=1.0, group=gE)
 
+gL = "Liquidez do periodo + estrutura (confluencia) - HIPOTESE, NAO validada"
+mostraRng = input.bool(true, "Mostrar maxima/minima do periodo como zonas de liquidez", group=gL)
+rngN      = input.int(500, "Periodo (candles) da maxima/minima", minval=50, maxval=5000, group=gL)
+rngEsp    = input.float(0.3, "Espessura da zona de liquidez (x ATR)", step=0.1, minval=0.05, group=gL)
+soLq      = input.bool(false, "Liberar sinal e armada SO com confluencia de estrutura (ultimo BOS/CHoCH a favor + zona em desconto/premio)", group=gL)
+
 gD = "Direcionamento, liquidez e estrutura"
 mostraDirec = input.bool(true, "Direcionamento (melhor venda e melhor compra)", group=gD)
 maxDistATR  = input.float(15.0, "Zona ao alcance: ate (x ATR) do preco", step=1.0, group=gD)
@@ -117,6 +123,17 @@ var float elLo = na
 var float elHi = na
 var box elBox = na
 var line elLeg = na
+var float rngHi = na
+var float rngLo = na
+var float rngMid = na
+var int ultQ = 0
+var bool ultChoch = false
+var int ultQBar = na
+var box rngBH = na
+var box rngBL = na
+var line rngLM = na
+var label rngLbH = na
+var label rngLbL = na
 var bool phOk = false
 var bool plOk = false
 var float lastArmV = na
@@ -208,6 +225,9 @@ f_plan(int d, float mn, float mx) =>
     bool ok = not na(rr) and rr >= minRR and (riscoMax <= 0 or (risco + spreadUSD) * unidades <= riscoMax)
     [ent, stp, alvo, rr, ok]
 
+// Confluencia de estrutura: ultimo BOS/CHoCH na direcao d E zona em desconto (compra, abaixo de 50% do range) ou premio (venda, acima)
+f_lq(int d, float mn, float mx) => ultQ == d and not na(rngMid) and (d == 1 ? (mn + mx) / 2 < rngMid : (mn + mx) / 2 > rngMid)
+
 // Confluencia: a zona SMC (mn..mx) sobrepoe a zona de Elliott ativa, na mesma direcao
 f_conf(int d, float mn, float mx) => elOk and elDir == d and mn <= elHi and mx >= elLo
 
@@ -235,7 +255,7 @@ f_best(int d) =>
                 float dist = d == 1 ? close - mx : mn - close
                 if dist >= 0 and dist <= maxDistATR * atr
                     [ent, stp, alvo, rr, ok] = f_plan(d, mn, mx)
-                    if ok and (not soConf or f_conf(d, mn, mx)) and (not achou or rr > bRR or (rr == bRR and dist < bDist))
+                    if ok and (not soConf or f_conf(d, mn, mx)) and (not soLq or f_lq(d, mn, mx)) and (not achou or rr > bRR or (rr == bRR and dist < bDist))
                         achou := true
                         bMn := mn
                         bMx := mx
@@ -323,6 +343,7 @@ f_amd() =>
 // ===== Processamento a cada barra FECHADA =====
 bool sigNow = false
 bool sigConf = false
+bool sigLq = false
 int sigDir = 0
 float sigRR = na
 
@@ -332,6 +353,10 @@ phE = ta.pivothigh(high, elK, elK)
 plE = ta.pivotlow(low, elK, elK)
 ph2 = ta.pivothigh(high, estrK, estrK)
 pl2 = ta.pivotlow(low, estrK, estrK)
+
+rngHi := ta.highest(high, rngN)
+rngLo := ta.lowest(low, rngN)
+rngMid := (rngHi + rngLo) / 2
 
 // equilibrio D1: 50% da faixa de ontem (so dados fechados)
 dHi  = request.security(syminfo.tickerid, "D", high[1], lookahead=barmerge.lookahead_on)
@@ -410,9 +435,15 @@ if barstate.isconfirmed
         plOk := true
     if mostraEstr and phOk and close > lastPH
         phOk := false
+        ultQ := 1
+        ultChoch := biasF == -1
+        ultQBar := bar_index
         label.new(bar_index, high, biasF == 1 ? "BOS ▲" : biasF == -1 ? "CHoCH ▲" : "Quebra ▲", style=label.style_label_down, color=biasF == 1 ? color.new(color.blue, 10) : color.new(color.orange, 10), textcolor=color.white, size=size.tiny)
     if mostraEstr and plOk and close < lastPL
         plOk := false
+        ultQ := -1
+        ultChoch := biasF == 1
+        ultQBar := bar_index
         label.new(bar_index, low, biasF == -1 ? "BOS ▼" : biasF == 1 ? "CHoCH ▼" : "Quebra ▼", style=label.style_label_up, color=biasF == -1 ? color.new(color.blue, 10) : color.new(color.orange, 10), textcolor=color.white, size=size.tiny)
 
     // 1) evoluir zonas existentes (so a partir da vela seguinte a criacao)
@@ -431,9 +462,10 @@ if barstate.isconfirmed
                     array.set(zTouch, i, true)
                     if not quebrou
                         [ent, stp, alvo, rr, ok] = f_plan(d, mn, mx)
-                        if ok and d == biasF and (not soConf or f_conf(d, mn, mx))
+                        if ok and d == biasF and (not soConf or f_conf(d, mn, mx)) and (not soLq or f_lq(d, mn, mx))
                             sigNow := true
                             sigConf := f_conf(d, mn, mx)
+                            sigLq := f_lq(d, mn, mx)
                             sigDir := d
                             sigRR := rr
                             line.delete(lnE)
@@ -487,9 +519,9 @@ if barstate.isconfirmed and barstate.isrealtime and emJanela
     bool armV = aV0 and biasF == -1
     bool armC = aC0 and biasF == 1
     if armV and (na(lastArmV) or entV0 != lastArmV)
-        alert("VENDA ARMADA" + (f_conf(-1, mnV0, mxV0) ? " ★CONFLUENCIA Elliott" : "") + " (ouro): ordem LIMITE de venda em " + str.tostring(entV0, format.mintick) + " | STOP " + str.tostring(stpV0, format.mintick) + " | TP " + str.tostring(alvV0, format.mintick) + " | RR 1:" + str.tostring(rrV0, "#.0") + " | risco ~US$ " + str.tostring(rskV0, "#.00") + " (0,01 lote). Cancele se um candle M5 fechar acima do stop.", alert.freq_once_per_bar_close)
+        alert("VENDA ARMADA" + (f_conf(-1, mnV0, mxV0) ? " ★CONFLUENCIA Elliott" : "") + (f_lq(-1, mnV0, mxV0) ? " ◆ESTRUTURA" : "") + " (ouro): ordem LIMITE de venda em " + str.tostring(entV0, format.mintick) + " | STOP " + str.tostring(stpV0, format.mintick) + " | TP " + str.tostring(alvV0, format.mintick) + " | RR 1:" + str.tostring(rrV0, "#.0") + " | risco ~US$ " + str.tostring(rskV0, "#.00") + " (0,01 lote). Cancele se um candle M5 fechar acima do stop.", alert.freq_once_per_bar_close)
     if armC and (na(lastArmC) or entC0 != lastArmC)
-        alert("COMPRA ARMADA" + (f_conf(1, mnC0, mxC0) ? " ★CONFLUENCIA Elliott" : "") + " (ouro): ordem LIMITE de compra em " + str.tostring(entC0, format.mintick) + " | STOP " + str.tostring(stpC0, format.mintick) + " | TP " + str.tostring(alvC0, format.mintick) + " | RR 1:" + str.tostring(rrC0, "#.0") + " | risco ~US$ " + str.tostring(rskC0, "#.00") + " (0,01 lote). Cancele se um candle M5 fechar abaixo do stop.", alert.freq_once_per_bar_close)
+        alert("COMPRA ARMADA" + (f_conf(1, mnC0, mxC0) ? " ★CONFLUENCIA Elliott" : "") + (f_lq(1, mnC0, mxC0) ? " ◆ESTRUTURA" : "") + " (ouro): ordem LIMITE de compra em " + str.tostring(entC0, format.mintick) + " | STOP " + str.tostring(stpC0, format.mintick) + " | TP " + str.tostring(alvC0, format.mintick) + " | RR 1:" + str.tostring(rrC0, "#.0") + " | risco ~US$ " + str.tostring(rskC0, "#.00") + " (0,01 lote). Cancele se um candle M5 fechar abaixo do stop.", alert.freq_once_per_bar_close)
     lastArmV := armV ? entV0 : na
     lastArmC := armC ? entC0 : na
 
@@ -500,11 +532,14 @@ plotshape(sigNow and sigDir == -1 and emJanela, "Venda liberada", shape.labeldow
 plotshape(sigNow and sigDir == -1 and not emJanela, "Venda fora da janela", shape.labeldown, location.abovebar, color.new(color.gray, 20), text="▼ fora da janela", textcolor=color.white, size=size.small)
 plotshape(sigNow and sigConf and sigDir == 1 and emJanela, "Compra com confluencia Elliott", shape.labelup, location.belowbar, color.new(color.orange, 0), text="★ CONFLUENCIA", textcolor=color.white, size=size.small)
 plotshape(sigNow and sigConf and sigDir == -1 and emJanela, "Venda com confluencia Elliott", shape.labeldown, location.abovebar, color.new(color.orange, 0), text="★ CONFLUENCIA", textcolor=color.white, size=size.small)
+plotshape(sigNow and sigLq and sigDir == 1 and emJanela, "Compra com estrutura", shape.labelup, location.belowbar, color.new(color.blue, 0), text="◆ ESTRUTURA", textcolor=color.white, size=size.small)
+plotshape(sigNow and sigLq and sigDir == -1 and emJanela, "Venda com estrutura", shape.labeldown, location.abovebar, color.new(color.blue, 0), text="◆ ESTRUTURA", textcolor=color.white, size=size.small)
+alertcondition(sigNow and sigLq and emJanela, "SMC: confluencia de estrutura e liquidez", "Zona SMC tocada a favor do ultimo BOS/CHoCH, em desconto/premio do range, janela aberta.")
 alertcondition(sigNow and sigConf and emJanela, "SMC + Elliott: CONFLUENCIA", "Zona SMC tocada dentro da zona de Elliott (50-78,6% da perna), a favor do vies, janela aberta.")
 alertcondition(sigNow and emJanela, "Ouro SMC: LIBERADO", "Sinal liberado no ouro: zona tocada, viés alinhado, RR aprovado, dentro da janela.")
 
 // ===== Faixa AMD e painel (so na ultima barra) =====
-var table painel = table.new(position.top_right, 2, 8, bgcolor=color.new(color.black, 20), border_width=1)
+var table painel = table.new(position.top_right, 2, 10, bgcolor=color.new(color.black, 20), border_width=1)
 var box amdBox = na
 var label amdLbl = na
 f_txt(int b) => b == 1 ? "Alta" : b == -1 ? "Baixa" : "Neutro"
@@ -546,6 +581,10 @@ if barstate.islast
         table.cell(painel, 1, 6, fase + (dAmd == 1 ? " alta" : dAmd == -1 ? " baixa" : ""), text_color=color.aqua, text_size=size.small)
         table.cell(painel, 0, 7, "Spread", text_color=color.white, text_size=size.small)
         table.cell(painel, 1, 7, str.tostring(spreadUSD, "#.00") + " (preco)", text_color=color.silver, text_size=size.small)
+        table.cell(painel, 0, 8, "Estrutura", text_color=color.white, text_size=size.small)
+        table.cell(painel, 1, 8, ultQ == 0 ? "—" : (ultChoch ? "CHoCH " : "BOS ") + (ultQ == 1 ? "▲" : "▼") + " (" + str.tostring(bar_index - nz(ultQBar)) + " velas)", text_color=ultQ == 1 ? color.lime : ultQ == -1 ? color.red : color.gray, text_size=size.small)
+        table.cell(painel, 0, 9, "Range " + str.tostring(rngN), text_color=color.white, text_size=size.small)
+        table.cell(painel, 1, 9, na(rngMid) ? "—" : (close > rngMid ? "PREMIO " : "DESCONTO ") + str.tostring((close - rngLo) / math.max(rngHi - rngLo, syminfo.mintick) * 100, "#") + "%", text_color=close > rngMid ? color.red : color.lime, text_size=size.small)
 
 
 // ===== DIRECIONAMENTO: melhor VENDA e melhor COMPRA (so na ultima barra) =====
@@ -594,6 +633,19 @@ if barstate.islast
     if not na(elLeg)
         line.delete(elLeg)
         elLeg := na
+    box.delete(rngBH)
+    box.delete(rngBL)
+    line.delete(rngLM)
+    label.delete(rngLbH)
+    label.delete(rngLbL)
+    if mostraRng and not na(rngHi)
+        float esp = rngEsp * nz(atrS, syminfo.mintick)
+        int ini = math.max(bar_index - 120, 0)
+        rngBH := box.new(ini, rngHi + esp, bar_index + 25, rngHi, border_color=color.new(color.red, 20), bgcolor=color.new(color.red, 82))
+        rngBL := box.new(ini, rngLo, bar_index + 25, rngLo - esp, border_color=color.new(color.green, 20), bgcolor=color.new(color.green, 82))
+        rngLM := line.new(ini, rngMid, bar_index + 25, rngMid, color=color.new(color.gray, 20), style=line.style_dashed)
+        rngLbH := label.new(bar_index + 26, rngHi, "Máx " + str.tostring(rngN) + " (liquidez compradora) " + f_fmt(rngHi), style=label.style_label_left, color=color.new(color.red, 60), textcolor=color.white, size=size.tiny)
+        rngLbL := label.new(bar_index + 26, rngLo, "Mín " + str.tostring(rngN) + " (liquidez vendedora) " + f_fmt(rngLo), style=label.style_label_left, color=color.new(color.green, 60), textcolor=color.white, size=size.tiny)
     if mostraEll and elOk and not na(zAi) and not na(zBi)
         elBox := box.new(zBi, elHi, bar_index + 25, elLo, border_color=color.new(color.orange, 15), bgcolor=color.new(color.orange, 88), text="Elliott " + str.tostring(fibLo * 100, "#.#") + "-" + str.tostring(fibHi * 100, "#.#") + "% da perna", text_color=color.orange, text_size=size.small, text_halign=text.align_right)
         elLeg := line.new(zAi, zA, zBi, zB, color=color.orange, style=line.style_dotted, width=2)
@@ -611,8 +663,8 @@ if barstate.islast
         table.cell(tabD, 1, 17, f_liq_txt(liqH, true), text_color=color.white, text_size=size.small)
         table.cell(tabD, 0, 18, "SSL (abaixo)", text_color=color.new(color.green, 20), text_size=size.small)
         table.cell(tabD, 1, 18, f_liq_txt(liqL, false), text_color=color.white, text_size=size.small)
-        f_trace(aV, entV, stpV, alvV, rrV, "VENDA" + (aV and f_conf(-1, mnV, mxV) ? " ★" : ""), color.red)
-        f_trace(aC, entC, stpC, alvC, rrC, "COMPRA" + (aC and f_conf(1, mnC, mxC) ? " ★" : ""), color.green)
+        f_trace(aV, entV, stpV, alvV, rrV, "VENDA" + (aV and f_conf(-1, mnV, mxV) ? " ★" : "") + (aV and f_lq(-1, mnV, mxV) ? " ◆" : ""), color.red)
+        f_trace(aC, entC, stpC, alvC, rrC, "COMPRA" + (aC and f_conf(1, mnC, mxC) ? " ★" : "") + (aC and f_lq(1, mnC, mxC) ? " ◆" : ""), color.green)
 
     if mostraLiq
         float refH = close
