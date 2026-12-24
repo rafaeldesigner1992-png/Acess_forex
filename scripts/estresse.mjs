@@ -157,7 +157,6 @@ if (grupo === 'E') {
   console.log(`armada so no toque (0 velas): ${pct(avisos, (n) => n === 0)}% | >= 3 velas (15 min): ${pct(avisos, (n) => n >= 3)}% | >= 12 velas (1 h): ${pct(avisos, (n) => n >= 12)}%`);
   console.log(`idade da zona no toque: mediana ${q(desdeCriacao, 0.5)} velas | p75 ${q(desdeCriacao, 0.75)}`);
 }
-process.exit(0);
 
 // ---------- helpers de F e G ----------
 const emJanelaOp = (t) => sessoes(t).some((n) => n !== 'Nova York');
@@ -213,3 +212,4 @@ if (grupo === 'G') {
   relMes('G4 M1, RR liquido >= 2, janelas, spread dobrado (0,60)', um({ minRR: 2, spread: SP * 2, ...J }));
   relMes('G5 M1, RR liquido >= 2, todas as horas', um({ minRR: 2 }));
 }
+process.exit(0);
