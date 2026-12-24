@@ -71,7 +71,7 @@ soPD      = input.bool(false, "Liberar sinal e armada SO a favor do premio/desco
 
 gQ = "Painel de decisao (layout) e volume"
 mostraPD2 = input.bool(true, "Painel de decisao (resumo unico)", group=gQ)
-posPD     = input.string(position.top_right, "Posicao do painel de decisao", options=[position.top_left, position.top_right, position.middle_left, position.middle_right, position.bottom_left, position.bottom_right, position.bottom_center], group=gQ)
+posPD     = input.string(position.middle_right, "Posicao do painel de decisao", options=[position.top_left, position.top_right, position.middle_left, position.middle_right, position.bottom_left, position.bottom_right, position.bottom_center], group=gQ)
 tamPD     = input.string(size.small, "Tamanho do texto do painel", options=[size.tiny, size.small, size.normal], group=gQ)
 pdChk     = input.bool(true, "Painel: checklist (janela, vieses, diario, estrutura, Elliott)", group=gQ)
 pdVol     = input.bool(true, "Painel: volume", group=gQ)
