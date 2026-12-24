@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Importar M1 (so grupo G): 2026-06-01 a 2026-12-11
+      - name: Importar M1 so no grupo G, de 2026-06-01 a 2026-12-11
         if: matrix.grupo == 'G'
         env:
           ENABLE_DB: ${{ vars.ENABLE_DB }}
