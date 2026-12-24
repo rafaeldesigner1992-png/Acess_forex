@@ -104,6 +104,16 @@ mostraEstr = input.bool(true, "BOS / CHoCH — quebras de estrutura", tooltip="B
 posD        = input.string(position.middle_left, "Posicao da tabela de direcionamento", options=[position.top_left, position.middle_left, position.bottom_left, position.middle_right, position.bottom_right], group=gD)
 estrK       = input.int(10, "BOS/CHoCH: pivo com k velas de cada lado", minval=3, maxval=30, group=gD)
 
+gR = "Perfil por tempo gráfico"
+perfilIn = input.string("Automático", "Perfil por tempo gráfico — o que mostrar em cada tempo", options=["Automático", "Gatilho (M1 a M3)", "Completo (M5 a M15)", "Mapa (H1 ou maior)"], tooltip="Automático escolhe pelo tempo do gráfico. GATILHO (M1-M3): foco em AMD, liquidez, alvo, zona de entrada no Elliott, volume e MACD; esconde caixas grandes do Diário e deixa só 1 zona H4 e 1 H1. COMPLETO (M5-M15): tudo, é onde as regras foram testadas. MAPA (H1 ou maior): contexto, viés, prêmio e desconto, zonas H4/H1, liquidez e estrutura; sem zonas de entrada nem sinais, porque as regras de entrada não foram validadas nesses tempos.", group=gR)
+int tfSeg = timeframe.in_seconds()
+bool pGat = perfilIn == "Gatilho (M1 a M3)" or (perfilIn == "Automático" and tfSeg <= 180)
+bool pMapa = perfilIn == "Mapa (H1 ou maior)" or (perfilIn == "Automático" and tfSeg > 900)
+bool pComp = not pGat and not pMapa
+int nHtfEf = pGat ? 1 : nHtf
+bool mostraCandEf = mostraCand and not pMapa
+bool mostraSinaisEf = mostraSinais and not pMapa
+
 // ===== ATR (media simples do TR, como no sistema) =====
 atrS = ta.sma(ta.tr(true), atrN)
 
@@ -333,6 +343,21 @@ f_cnt(int[] dr, int[] tp, int t, int d) =>
             if array.get(tp, i) == t and array.get(dr, i) == d
                 r += 1
     r
+
+f_prox(float[] mn, float[] mx, int[] dr, int[] tp) =>
+    string t = "—"
+    int n = array.size(mn)
+    if n > 0
+        float bd = 1.0e10
+        int best = -1
+        for i = 0 to n - 1
+            float dd = math.abs(close - (array.get(mn, i) + array.get(mx, i)) / 2)
+            if dd < bd
+                bd := dd
+                best := i
+        if best >= 0
+            t := (array.get(tp, best) == 0 ? "FVG" : "OB") + (array.get(dr, best) == 1 ? " ▲ " : " ▼ ") + str.tostring(array.get(mn, best), format.mintick) + "–" + str.tostring(array.get(mx, best), format.mintick)
+    t
 
 f_draw_htf(float[] mn, float[] mx, int[] dr, int[] tp, string nome, color cor, int nMax) =>
     int n = array.size(mn)
@@ -755,14 +780,14 @@ if barstate.isconfirmed and barstate.isrealtime and emJanela
     lastArmC := armC ? entC0 : na
 
 // ===== Sinais =====
-plotshape(mostraSinais and sigNow and sigDir == 1 and emJanela, "Compra liberada", shape.labelup, location.belowbar, color.new(color.green, 0), text="▲ LIBERADO", textcolor=color.white, size=size.small)
-plotshape(mostraSinais and sigNow and sigDir == 1 and not emJanela, "Compra fora da janela", shape.labelup, location.belowbar, color.new(color.gray, 20), text="▲ fora da janela", textcolor=color.white, size=size.small)
-plotshape(mostraSinais and sigNow and sigDir == -1 and emJanela, "Venda liberada", shape.labeldown, location.abovebar, color.new(color.red, 0), text="▼ LIBERADO", textcolor=color.white, size=size.small)
-plotshape(mostraSinais and sigNow and sigDir == -1 and not emJanela, "Venda fora da janela", shape.labeldown, location.abovebar, color.new(color.gray, 20), text="▼ fora da janela", textcolor=color.white, size=size.small)
-plotshape(mostraSinais and sigNow and sigConf and sigDir == 1 and emJanela, "Compra com confluencia Elliott", shape.labelup, location.belowbar, color.new(color.orange, 0), text="★ CONFLUENCIA", textcolor=color.white, size=size.small)
-plotshape(mostraSinais and sigNow and sigConf and sigDir == -1 and emJanela, "Venda com confluencia Elliott", shape.labeldown, location.abovebar, color.new(color.orange, 0), text="★ CONFLUENCIA", textcolor=color.white, size=size.small)
-plotshape(mostraSinais and sigNow and sigLq and sigDir == 1 and emJanela, "Compra com estrutura", shape.labelup, location.belowbar, color.new(color.blue, 0), text="◆ ESTRUTURA", textcolor=color.white, size=size.small)
-plotshape(mostraSinais and sigNow and sigLq and sigDir == -1 and emJanela, "Venda com estrutura", shape.labeldown, location.abovebar, color.new(color.blue, 0), text="◆ ESTRUTURA", textcolor=color.white, size=size.small)
+plotshape(mostraSinaisEf and sigNow and sigDir == 1 and emJanela, "Compra liberada", shape.labelup, location.belowbar, color.new(color.green, 0), text="▲ LIBERADO", textcolor=color.white, size=size.small)
+plotshape(mostraSinaisEf and sigNow and sigDir == 1 and not emJanela, "Compra fora da janela", shape.labelup, location.belowbar, color.new(color.gray, 20), text="▲ fora da janela", textcolor=color.white, size=size.small)
+plotshape(mostraSinaisEf and sigNow and sigDir == -1 and emJanela, "Venda liberada", shape.labeldown, location.abovebar, color.new(color.red, 0), text="▼ LIBERADO", textcolor=color.white, size=size.small)
+plotshape(mostraSinaisEf and sigNow and sigDir == -1 and not emJanela, "Venda fora da janela", shape.labeldown, location.abovebar, color.new(color.gray, 20), text="▼ fora da janela", textcolor=color.white, size=size.small)
+plotshape(mostraSinaisEf and sigNow and sigConf and sigDir == 1 and emJanela, "Compra com confluencia Elliott", shape.labelup, location.belowbar, color.new(color.orange, 0), text="★ CONFLUENCIA", textcolor=color.white, size=size.small)
+plotshape(mostraSinaisEf and sigNow and sigConf and sigDir == -1 and emJanela, "Venda com confluencia Elliott", shape.labeldown, location.abovebar, color.new(color.orange, 0), text="★ CONFLUENCIA", textcolor=color.white, size=size.small)
+plotshape(mostraSinaisEf and sigNow and sigLq and sigDir == 1 and emJanela, "Compra com estrutura", shape.labelup, location.belowbar, color.new(color.blue, 0), text="◆ ESTRUTURA", textcolor=color.white, size=size.small)
+plotshape(mostraSinaisEf and sigNow and sigLq and sigDir == -1 and emJanela, "Venda com estrutura", shape.labeldown, location.abovebar, color.new(color.blue, 0), text="◆ ESTRUTURA", textcolor=color.white, size=size.small)
 alertcondition(sigNow and sigLq and emJanela, "SMC: confluencia de estrutura e liquidez", "Zona SMC tocada a favor do ultimo BOS/CHoCH, em desconto/premio do range, janela aberta.")
 alertcondition(sigNow and sigConf and emJanela, "SMC + Elliott: CONFLUENCIA", "Zona SMC tocada dentro da zona de Elliott (50-78,6% da perna), a favor do vies, janela aberta.")
 alertcondition(sigNow and emJanela, "Ouro SMC: LIBERADO", "Sinal liberado no ouro: zona tocada, viés alinhado, RR aprovado, dentro da janela.")
@@ -877,11 +902,11 @@ f_cand_show(bool ach, int d, float mn, float mx, float ent, float stp, float alv
         table.cell(painelM, 0, row, "Entrada " + lado, text_color=color.white, text_size=size.small)
     if ach
         string st = ok ? (not liq ? "APROVADA (regra validada)" : sc >= candNota ? "ALVO LONGE (hipotese, so demo)" : "nota baixa (nao entrar)") : (na(rr) ? "sem alvo (nao entrar)" : "RR 1:" + str.tostring(rr, "#.0") + " < " + str.tostring(minRR, "#.0") + " (nao entrar)")
-        if mostraCand and not focoG
+        if mostraCandEf and not focoG
             array.push(hBx, box.new(math.max(idx, bar_index - 300), mx, bar_index + 25, mn, border_color=cor, border_width=2, bgcolor=color.new(cor, 75), text="ENTRADA " + lado + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=color.white, text_size=size.small, text_halign=text.align_right))
-        if mostraCand and focoG and not na(alvo)
+        if mostraCandEf and focoG and not na(alvo)
             f_alvo(alvo, "ALVO " + lado)
-        if mostraCand and not focoG and not na(alvo) and not na(rr)
+        if mostraCandEf and not focoG and not na(alvo) and not na(rr)
             f_trace(true, ent, stp, alvo, rr, "ENTRADA " + lado, cor)
         if mostraMtfTab
             table.cell(painelM, 1, row, f_fmt(mn) + "–" + f_fmt(mx) + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=ok and not liq ? color.lime : ok and liq and sc >= candNota ? color.yellow : color.orange, text_size=size.small)
@@ -923,7 +948,7 @@ if barstate.islast
     line.delete(pdLM)
     label.delete(pdLbP)
     label.delete(pdLbD)
-    if mostraPDd and not focoG and not na(dRH) and not na(dRL) and dRH > dRL
+    if mostraPDd and not focoG and not pGat and not na(dRH) and not na(dRL) and dRH > dRL
         float pdM = (dRH + dRL) / 2
         int ini2 = math.max(bar_index - 150, 0)
         pdBP := box.new(ini2, dRH, bar_index + 25, pdM, border_color=color.new(color.red, 60), bgcolor=color.new(color.red, 93))
@@ -932,9 +957,9 @@ if barstate.islast
         pdLbP := label.new(bar_index + 26, (dRH + pdM) / 2, "PRÊMIO D1 (" + str.tostring(pdN) + "d) " + f_fmt(pdM) + "–" + f_fmt(dRH), style=label.style_label_left, color=color.new(color.red, 70), textcolor=color.white, size=size.tiny)
         pdLbD := label.new(bar_index + 26, (dRL + pdM) / 2, "DESCONTO D1 " + f_fmt(dRL) + "–" + f_fmt(pdM), style=label.style_label_left, color=color.new(color.green, 70), textcolor=color.white, size=size.tiny)
     if mostraH4 and not focoG
-        f_draw_htf(h4Mn, h4Mx, h4D, h4Tp, "H4", color.purple, nHtf)
+        f_draw_htf(h4Mn, h4Mx, h4D, h4Tp, "H4", color.purple, nHtfEf)
     if mostraH1 and not focoG
-        f_draw_htf(h1Mn, h1Mx, h1D, h1Tp, "H1", color.aqua, nHtf)
+        f_draw_htf(h1Mn, h1Mx, h1D, h1Tp, "H1", color.aqua, nHtfEf)
     [cV, cvMn, cvMx, cvEnt, cvStp, cvAlvo, cvRR, cvSc, cvDist, cvOk, cvIdx, cvLiq] = f_cand(-1)
     [cC, ccMn, ccMx, ccEnt, ccStp, ccAlvo, ccRR, ccSc, ccDist, ccOk, ccIdx, ccLiq] = f_cand(1)
     f_cand_show(cC, 1, ccMn, ccMx, ccEnt, ccStp, ccAlvo, ccRR, ccSc, ccOk, ccIdx, ccLiq, 3)
@@ -959,7 +984,7 @@ if barstate.islast
             float n50 = elDir == 1 ? elHi : elLo
             elL50 := line.new(zBi, n50, bar_index + 25, n50, color=color.orange, width=2)
             elLb50 := label.new(bar_index + 26, n50, str.tostring(fibLo * 100, "#.#") + "% Elliott " + f_fmt(n50), style=label.style_label_left, color=color.new(color.orange, 30), textcolor=color.white, size=size.tiny)
-        if mostraElEnt
+        if mostraElEnt and not pMapa
             float elDist = na
             int elSel = -1
             int nZe = array.size(zMin)
@@ -1003,8 +1028,8 @@ if barstate.islast
     if mostraPD2
         int r = 0
         bool aprovAlgum = aV or aC
-        string estP = timeframe.period != "5" ? "⚠ USE M5" : not emJanela ? "FORA DA JANELA" : sigNow ? "LIBERADO" : aprovAlgum ? "ARMADO" : "AGUARDANDO"
-        color corP = timeframe.period != "5" ? color.orange : not emJanela ? color.gray : sigNow ? color.lime : aprovAlgum ? color.orange : color.silver
+        string estP = pMapa ? "MAPA · contexto, sem entradas" : pGat ? "GATILHO · confirme no M5" : timeframe.period != "5" ? "⚠ validado só no M5" : not emJanela ? "FORA DA JANELA" : sigNow ? "LIBERADO" : aprovAlgum ? "ARMADO" : "AGUARDANDO"
+        color corP = pMapa ? color.aqua : pGat ? color.orange : timeframe.period != "5" ? color.orange : not emJanela ? color.gray : sigNow ? color.lime : aprovAlgum ? color.orange : color.silver
         table.cell(painelD, 0, r, syminfo.ticker + " · " + timeframe.period + "m" + (focoG ? " · FOCO AMD" : ""), text_color=color.white, text_size=tamPD, bgcolor=color.new(color.black, 0))
         table.cell(painelD, 1, r, estP, text_color=corP, text_size=tamPD, bgcolor=color.new(color.black, 0))
         r += 1
@@ -1050,7 +1075,14 @@ if barstate.islast
             string mLei = tendM == 0 ? "sem tendência definida" : fraco and semVol ? "tendência de " + (tendM == 1 ? "alta" : "baixa") + ": MACD e volume fracos, alto risco de reversão" : fraco ? "tendência de " + (tendM == 1 ? "alta" : "baixa") + ": momento perdendo força" : semVol ? "momento a favor, mas volume baixo" : "momento a favor da tendência"
             f_lin(r, "Leitura", mLei, tendM == 0 ? color.gray : fraco ? color.orange : color.silver)
             r += 1
-        if pdEnt
+        if pMapa
+            f_sec(r, "ZONAS H4/H1 MAIS PRÓXIMAS")
+            r += 1
+            f_lin(r, "H4", f_prox(h4Mn, h4Mx, h4D, h4Tp), color.fuchsia)
+            r += 1
+            f_lin(r, "H1", f_prox(h1Mn, h1Mx, h1D, h1Tp), color.aqua)
+            r += 1
+        if pdEnt and not pMapa
             f_sec(r, "ZONAS DE ENTRADA")
             r += 1
             f_lin(r, "🟢 COMPRA", cC ? f_fmt(ccMn) + "–" + f_fmt(ccMx) + " · nota " + str.tostring(ccSc) + "/6" : "—", color.white)
