@@ -4,7 +4,7 @@
 // RR liquido de spread, limite de risco, janelas Toquio/HK/Londres, liquidez BSL/SSL, BOS/CHoCH e DIRECIONAMENTO
 // (melhor venda e melhor compra, com entrada, stop, TP e liquidez). Use no grafico de 5 minutos. Apoio, nao recomendacao.
 // Camadas ainda NAO validadas por teste: Elliott, liquidez do periodo/estrutura, premio/desconto D1 e zonas H4/H1 (so exibicao; filtros desligados por padrao).
-indicator("SMC Pro v6 [Rafael]", shorttitle="SMC v6", overlay=true, max_boxes_count=300, max_lines_count=100, max_labels_count=300, max_bars_back=500)
+indicator("SMC Rafael", shorttitle="SMC", overlay=true, max_boxes_count=300, max_lines_count=100, max_labels_count=300, max_bars_back=500)
 
 // ===== Parametros =====
 gZ = "Zonas"
