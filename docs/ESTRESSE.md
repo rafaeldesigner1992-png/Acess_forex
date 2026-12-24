@@ -166,3 +166,11 @@ SMC base, sinal em 08:00-11:30 NY, RR liquido >= 3, M5. Ouro (spread 0,60) por a
 
 Interpretacao mecanica minha (a confirmar com o grupo do usuario). Spreads: XAU 0,60 (medido), BTC 25, US30 3, JP225 10 (suposicoes).
 Controle C0 (sem confluencia): 4546 fechadas, -0,05 R, PF 0,94. E1 (confluencia 50-78,6): 410 fechadas, +0,10 R, PF 1,13, p 0,19, positivos 2/4 (US30 +0,35 em 95; JP225 +0,16 em 92; XAU -0,03 em 77; BTC -0,04 em 146). E2 (61,8-78,6): 259 fechadas, +0,06, 4/4 positivos, amostra insuficiente. E3 (TP fixo 2R): 8434, -0,14. E1 com spread dobrado: -0,08 (US30 ainda +0,34). Confluencia supera o controle em expectativa mas sem significancia estatistica; US30/JP225 sao hipotese para teste pre-registrado separado.
+
+## Alvo fixo de US$ 1 e US$ 2 por onca (0,01 lote), stop estrutural, Toquio/HK/Londres, M5, 3 anos - NAO atende
+
+Pre-registrado em scripts/alvo-1-2.mjs. 6543 operacoes (599 dias com operacao). Spreads: 0,20 (medido uma vez no Exness demo), 0,40 (decide), 0,60 (conservador). Expectativa por operacao em US$ (0,01 lote), total:
+- P=1: spread 0,20 -0,44 (acerto 51,9% x 62,5% de equilibrio) | 0,40 -0,59 | 0,60 -0,74.
+- P=2: spread 0,20 -0,21 (acerto 44,6% x 47,5%) | 0,40 -0,37 | 0,60 -0,54.
+Nenhum ano positivo em nenhum spread (melhor: 2025, P=2, spread 0,20: -0,06, PF 0,94). Fator de lucro 0,40 a 0,81. p(<=0) = 1. Stop estrutural medio por onca: 1,00 (2024), 2,02 (2025), 4,28 (2026): o stop cresce com o preco e o acerto exigido sobe junto. Alvo menor piora (P=1 pior que P=2). Regra de adocao no spread 0,40: NAO atende nas duas variantes.
+
