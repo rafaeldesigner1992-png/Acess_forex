@@ -5,6 +5,9 @@ import { CONFIG } from '../lib/config.mjs';
 import * as db from '../lib/db.mjs';
 import { rodarBacktest } from '../lib/backtest/engine.mjs';
 import { rodarSmcPro } from '../lib/backtest/smcpro.mjs';
+import { resolver } from '../lib/backtest/engine.mjs';
+import { planejar } from '../lib/smc/plano.mjs';
+import { criarViesMultiTF } from '../lib/smc/vies.mjs';
 import { resumir } from '../lib/backtest/metricas.mjs';
 import { janelasAtivas } from '../lib/sessions.mjs';
 import { readFileSync } from 'node:fs';
@@ -86,5 +89,72 @@ if (grupo === 'D') {
   fora('H1a RR liquido minimo 5', { minRR: 5 });
   fora('H1b RR liquido minimo 6', { minRR: 6 });
   fora('H2 so Toquio e Hong Kong', { filtro: ({ t }) => sessoes(t).some((n) => /quio|hong/i.test(n)) });
+}
+if (grupo === 'E') {
+  const emJanela = (t) => sessoes(t).some((n) => n !== 'Nova York');
+  const sn = rodarBacktest(velas, { ...base, filtro: ({ t }) => emJanela(t) });
+  relatar('SISTEMA COMO OPERA: so dentro de Toquio/HK/Londres (RR liquido >= 3)', sn);
+
+  const dias = new Set(velas.filter((v) => { const d = new Date(v.t).getUTCDay(); return d >= 1 && d <= 5; }).map((v) => new Date(v.t).toISOString().slice(0, 10))).size;
+  console.log(`\n== FREQUENCIA DE ALERTAS == dias uteis na amostra: ${dias} | sinais dentro das janelas: ${sn.length} | por dia util: ${(sn.length / dias).toFixed(2)} | por semana: ${(5 * sn.length / dias).toFixed(1)}`);
+  const porSessao = {};
+  for (const x of sn) { const k = sessoes(x.t).filter((n) => n !== 'Nova York').join('+'); (porSessao[k] ||= []).push(x); }
+  console.log('sessao | fechados | acerto% | expectativa R | fator lucro');
+  for (const [k, l] of Object.entries(porSessao)) { const r = resumir(l); console.log(`${k} | ${r.fechados} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro}`); }
+  const porMes = {};
+  for (const x of sn) { const k = new Date(x.t).toISOString().slice(0, 7); porMes[k] = (porMes[k] || 0) + 1; }
+  const meses = Object.values(porMes).sort((a, b) => a - b);
+  console.log(`sinais por mes: minimo ${meses[0]} | mediana ${meses[Math.floor(meses.length / 2)]} | maximo ${meses.at(-1)}`);
+
+  // ATRASO: e se a entrada nao for uma ordem limite ja posta, e sim a mercado N velas depois do toque?
+  console.log('\n== ATRASO NA ENTRADA (a mercado, N velas de 5 min apos o toque; entra so se o RR liquido ainda for >= 3) ==');
+  console.log('atraso | entrou | ja bateu stop (evitou) | ja bateu alvo (perdeu) | RR cairia < 3 | expectativa R de quem entrou | R total por sinal original');
+  const base0 = sn.filter((x) => x.rrReal !== null && x.rrReal !== undefined);
+  const e0 = (base0.reduce((a, x) => a + x.rrReal, 0) / base0.length).toFixed(2);
+  console.log(`ordem limite ja posta (base) | ${base0.length} | - | - | - | ${e0} | ${e0}`);
+  for (const N of [0, 1, 2, 3]) {
+    let entrou = 0, evitou = 0, perdeu = 0, rrBaixo = 0, soma = 0;
+    for (const x of sn) {
+      const dir = x.direcao;
+      const stopHit = (v) => (dir === 'alta' ? v.l <= x.stop : v.h >= x.stop);
+      const alvoHit = (v) => (dir === 'alta' ? v.h >= x.alvo : v.l <= x.alvo);
+      const j = x.idx + N;
+      if (j >= velas.length - 1) continue;
+      let barrado = null;
+      for (let k = x.idx; k <= j; k++) { if (stopHit(velas[k])) { barrado = 'stop'; break; } if (alvoHit(velas[k])) { barrado = 'alvo'; break; } }
+      if (barrado === 'stop') { evitou++; continue; }
+      if (barrado === 'alvo') { perdeu++; continue; }
+      const ent = velas[j].c;
+      const risco = Math.abs(ent - x.stop);
+      const rr = (Math.abs(x.alvo - ent) - SP) / (risco + SP);
+      if (!(rr >= CONFIG.minRR)) { rrBaixo++; continue; }
+      const res = resolver(velas, j, dir, { entrada: ent, stop: x.stop, alvo: x.alvo, risco, rr }, { maxVelas: 96, spread: SP, tfMin: 5, mercado: true });
+      if (res.rrReal === null || res.rrReal === undefined) continue;
+      entrou++; soma += res.rrReal;
+    }
+    console.log(`${N} vela(s) = ${N * 5} min | ${entrou} | ${evitou} | ${perdeu} | ${rrBaixo} | ${entrou ? (soma / entrou).toFixed(2) : '-'} | ${(soma / sn.length).toFixed(2)}`);
+  }
+
+  // TEMPO DE AVISO: quantas velas ANTES do toque a zona ja estava armada (plano aprovado + vies alinhado)?
+  console.log('\n== TEMPO DE AVISO (zona armada antes do toque) ==');
+  const vies = criarViesMultiTF(velas);
+  const avisos = [], desdeCriacao = [];
+  for (const x of sn) {
+    const z = { direcao: x.direcao, min: x.zonaMin, max: x.zonaMax };
+    let n = 0;
+    for (let k = x.idx - 1; k >= x.zonaIdx && k >= 60; k--) {
+      const w = velas.slice(Math.max(0, k - 299), k + 1);
+      const p = planejar(z, w, w.length - 1, { minRR: CONFIG.minRR, spread: SP });
+      const v = vies(velas[k].t + 300000);
+      if (!p || !p.aprovado || v.final !== x.direcao) break;
+      n++;
+    }
+    avisos.push(n); desdeCriacao.push(x.idx - x.zonaIdx);
+  }
+  const q = (a, p) => { const b = [...a].sort((m, n2) => m - n2); return b[Math.floor((b.length - 1) * p)]; };
+  const pct = (a, f) => (100 * a.filter(f).length / a.length).toFixed(0);
+  console.log(`velas de aviso (armada antes do toque): p25 ${q(avisos, 0.25)} | mediana ${q(avisos, 0.5)} | p75 ${q(avisos, 0.75)}  (1 vela = 5 min)`);
+  console.log(`armada so no toque (0 velas): ${pct(avisos, (n) => n === 0)}% | >= 3 velas (15 min): ${pct(avisos, (n) => n >= 3)}% | >= 12 velas (1 h): ${pct(avisos, (n) => n >= 12)}%`);
+  console.log(`idade da zona no toque: mediana ${q(desdeCriacao, 0.5)} velas | p75 ${q(desdeCriacao, 0.75)}`);
 }
 process.exit(0);
