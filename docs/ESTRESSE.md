@@ -132,3 +132,16 @@ Regras fixadas antes: 4 variantes; achado so com >= 300 fechadas, expectativa > 
 | Q4 com vies, RR >= 2 | 84 | 26,2% | -0,09 | 0,87 | 1/5 | amostra insuficiente |
 
 Nenhum achado. O resultado e negativo nos 5 ativos e nao muda com spread dobrado (-0,18 vs -0,19 em Q2): a perda e bruta, nao de custo. O acerto fica abaixo do ponto de equilibrio em todos os ativos. Limites: e uma leitura mecanica do SMC (ha muitas variantes discricionarias: order blocks, estrutura interna x externa, kill zones, saidas parciais), e os spreads sao suposicoes.
+
+## Metodo do video BELIKETHEALGO (liquidez H1/H4 + sweep + CHoCH + FVG, sessoes, TP 2R)
+
+Regras fixadas antes (lib/smc/metodo-liquidez.mjs): liquidez = swings H1/H4 (k=3) ainda nao rompidos; sweep = vela M5 rompe e fecha de volta; CHoCH = fechamento alem do ultimo swing M5 (k=3), sem exigir corpo; entrada limite na borda do FVG mais recente nao tocado; stop alem do extremo do sweep (+0,1 ATR); TP fixo 2R liquido; so 08:00-10:00 Londres e 08:00-10:30 Nova York. Aceite: >= 300 fechadas, exp > 0, PF >= 1,15, p < 0,05/4, positivo em >= 3 de 5 ativos. 5 ativos, 3 anos, M5 Dukascopy, spreads supostos.
+
+| Variante | Fechadas | Acerto | Exp. R | PF | Ativos + |
+|---|---|---|---|---|---|
+| B1 replica fiel | 82 | 26,8% | -0,03 | 0,93 | 3/5 |
+| B2 entrada a 50% do FVG | 73 | 28,8% | 0,00 | 1,00 | 2/5 |
+| B3 com vies H1/H4/D1 | 20 | 30,0% | +0,09 | 1,23 | 3/5 |
+| B4 todas as horas | 455 | 24,6% | -0,08 | 0,86 | 1/5 |
+
+Leitura: a replica fiel gera so ~82 operacoes em 5 ativos x 3 anos (~0,1 por dia por ativo), amostra insuficiente (IC de +-0,5 R). Nada a concluir a favor; o unico lote grande (B4) e negativo. EURUSD (ativo do video) B1: 20 operacoes, +0,17 R, sem poder estatistico. Limites: leitura mecanica do metodo; o video nao apresenta backtest.
