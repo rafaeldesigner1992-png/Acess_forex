@@ -757,11 +757,15 @@ var table painelM = table.new(position.bottom_center, 2, 5, bgcolor=color.new(co
 var table painel = table.new(position.top_right, 2, 10, bgcolor=color.new(color.black, 20), border_width=1)
 var box amdBox = na
 var label amdLbl = na
+var string amdFaseG = "nenhum"
+var int amdDirG = 0
 f_txt(int b) => b == 1 ? "Alta" : b == -1 ? "Baixa" : "Neutro"
 f_corb(int b) => b == 1 ? color.lime : b == -1 ? color.red : color.gray
 
 if barstate.islast
     [fase, dAmd, aLo, aHi] = f_amd()
+    amdFaseG := fase
+    amdDirG := dAmd
     string faseNome = fase == "A" ? "Acumulação" : fase == "M" ? "Manipulação" : fase == "D" ? "Distribuição" : fase
     box.delete(amdBox)
     label.delete(amdLbl)
@@ -965,6 +969,9 @@ if barstate.islast
             f_lin(r, "Range " + str.tostring(rngN), na(rngMid) ? "—" : (close > rngMid ? "PRÊMIO " : "DESCONTO ") + str.tostring((close - rngLo) / math.max(rngHi - rngLo, syminfo.mintick) * 100, "0") + "%", close > rngMid ? color.red : color.lime)
             r += 1
             f_lin(r, "Elliott", elOk ? "zona de " + (elDir == 1 ? "compra" : "venda") + " ativa" : "sem perna", elOk ? color.orange : color.gray)
+            r += 1
+            string amdTx = amdFaseG == "A" ? "Acumulação · lateral, aguarda varrida" : amdFaseG == "M" ? "Manipulação · varrida, " + (amdDirG == 1 ? "alta" : "baixa") + " provável" : amdFaseG == "D" ? "Distribuição · movimento de " + (amdDirG == 1 ? "alta" : "baixa") : "sem faixa lateral"
+            f_lin(r, "AMD", amdTx, amdFaseG == "A" ? color.aqua : amdFaseG == "M" ? color.orange : amdFaseG == "D" ? (amdDirG == 1 ? color.lime : color.red) : color.gray)
             r += 1
         if pdVol
             f_sec(r, "VOLUME")
