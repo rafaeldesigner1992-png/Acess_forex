@@ -99,6 +99,8 @@ var float lastPH = na
 var float lastPL = na
 var bool phOk = false
 var bool plOk = false
+var float lastArmV = na
+var float lastArmC = na
 
 // remove da lista os niveis de liquidez ja varridos pelo preco
 f_sweep(float[] arr, bool acima) =>
@@ -409,6 +411,20 @@ if barstate.isconfirmed
                             array.shift(obUsados)
                         f_add(low[j], high[j], alta ? 1 : -1, 1)
                     break
+
+// ===== ALERTA DE ARMADA: zona aprovada, a favor do vies, janela aberta => "ponha a ordem limite" (nunca "entre agora") =====
+// No backtest, entrar a mercado depois do toque perde; a mediana de aviso antes do toque e ~10 min. Por isso o alerta e de ARMADA.
+if barstate.isconfirmed and barstate.isrealtime and emJanela
+    [aV0, mnV0, mxV0, entV0, stpV0, alvV0, rrV0, rskV0, dsV0, tpV0, rejV0] = f_best(-1)
+    [aC0, mnC0, mxC0, entC0, stpC0, alvC0, rrC0, rskC0, dsC0, tpC0, rejC0] = f_best(1)
+    bool armV = aV0 and biasF == -1
+    bool armC = aC0 and biasF == 1
+    if armV and (na(lastArmV) or entV0 != lastArmV)
+        alert("VENDA ARMADA (ouro): ordem LIMITE de venda em " + str.tostring(entV0, format.mintick) + " | STOP " + str.tostring(stpV0, format.mintick) + " | TP " + str.tostring(alvV0, format.mintick) + " | RR 1:" + str.tostring(rrV0, "#.0") + " | risco ~US$ " + str.tostring(rskV0, "#.00") + " (0,01 lote). Cancele se um candle M5 fechar acima do stop.", alert.freq_once_per_bar_close)
+    if armC and (na(lastArmC) or entC0 != lastArmC)
+        alert("COMPRA ARMADA (ouro): ordem LIMITE de compra em " + str.tostring(entC0, format.mintick) + " | STOP " + str.tostring(stpC0, format.mintick) + " | TP " + str.tostring(alvC0, format.mintick) + " | RR 1:" + str.tostring(rrC0, "#.0") + " | risco ~US$ " + str.tostring(rskC0, "#.00") + " (0,01 lote). Cancele se um candle M5 fechar abaixo do stop.", alert.freq_once_per_bar_close)
+    lastArmV := armV ? entV0 : na
+    lastArmC := armC ? entC0 : na
 
 // ===== Sinais =====
 plotshape(sigNow and sigDir == 1 and emJanela, "Compra liberada", shape.labelup, location.belowbar, color.new(color.green, 0), text="▲ LIBERADO", textcolor=color.white, size=size.small)
