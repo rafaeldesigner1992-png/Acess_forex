@@ -59,13 +59,13 @@ rngN      = input.int(500, "Periodo (candles) da maxima/minima", minval=50, maxv
 rngEsp    = input.float(0.3, "Espessura da zona de liquidez (x ATR)", step=0.1, minval=0.05, group=gL)
 soLq      = input.bool(false, "Liberar sinal e armada SO com confluencia de estrutura (ultimo BOS/CHoCH a favor + zona em desconto/premio)", group=gL)
 
-gM = "Multi-timeframe: D1 premio/desconto, H4 e H1 (zonas + tendencia)"
-mostraPDd = input.bool(true, "Zonas de PREMIO e DESCONTO do Diario", group=gM)
-pdN       = input.int(20, "Diario: faixa = maxima/minima dos ultimos N dias", minval=3, maxval=250, group=gM)
-mostraH4  = input.bool(true, "Mostrar zonas FVG/OB do H4", group=gM)
-mostraH1  = input.bool(true, "Mostrar zonas FVG/OB do H1", group=gM)
-nHtf      = input.int(3, "Zonas H4/H1 mostradas (as mais proximas do preco)", minval=1, maxval=8, group=gM)
-soPD      = input.bool(false, "Liberar sinal e armada SO a favor do premio/desconto diario (compra em desconto, venda em premio)", group=gM)
+gT = "Multi-timeframe: D1 premio/desconto, H4 e H1 (zonas + tendencia)"
+mostraPDd = input.bool(true, "Zonas de PREMIO e DESCONTO do Diario", group=gT)
+pdN       = input.int(20, "Diario: faixa = maxima/minima dos ultimos N dias", minval=3, maxval=250, group=gT)
+mostraH4  = input.bool(true, "Mostrar zonas FVG/OB do H4", group=gT)
+mostraH1  = input.bool(true, "Mostrar zonas FVG/OB do H1", group=gT)
+nHtf      = input.int(3, "Zonas H4/H1 mostradas (as mais proximas do preco)", minval=1, maxval=8, group=gT)
+soPD      = input.bool(false, "Liberar sinal e armada SO a favor do premio/desconto diario (compra em desconto, venda em premio)", group=gT)
 
 gD = "Direcionamento, liquidez e estrutura"
 mostraDirec = input.bool(true, "Direcionamento (melhor venda e melhor compra)", group=gD)
