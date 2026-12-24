@@ -1,7 +1,5 @@
 name: Estresse (backtest longo, regras fixadas antes)
 on:
-  push:
-    branches: ['feat/estresse-alvo']
   workflow_dispatch:
     inputs:
       ativo:
