@@ -1,7 +1,5 @@
 name: Estresse (backtest longo, regras fixadas antes)
 on:
-  push:
-    branches: ['feat/estresse-alerta']
   workflow_dispatch:
     inputs:
       ativo:
@@ -14,12 +12,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        grupo: [E]
+        grupo: [A, B, C, D, E, F, G, H]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Importar M1 so no grupo G, de 2026-06-01 a 2026-12-11
+        if: matrix.grupo == 'G'
+        env:
+          ENABLE_DB: ${{ vars.ENABLE_DB }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ATIVO: ${{ inputs.ativo }}
+        run: node scripts/importar-dukascopy.mjs --tf M1 --de 2026-06-01 --ate 2026-12-11
       - name: Rodar grupo ${{ matrix.grupo }}
         env:
           ENABLE_DB: ${{ vars.ENABLE_DB }}

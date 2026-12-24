@@ -27,3 +27,46 @@ Regras e criterio de adocao foram fixados ANTES de rodar (`scripts/estresse.mjs`
 ## Conclusao
 
 Nao ha vantagem comprovada. A base ganha em 2025 e 2026 e perde forte em 2024; o intervalo de confianca do total inclui zero e o spread dobrado elimina o ganho. Mudar o alvo para a liquidez seguinte nao ajuda. As melhorias de 2026 (RR 5/6, so Toquio/HK) nao se confirmam fora da amostra. O unico sinal que vale acompanhar (SMC Pro corrigido, 12h-17h BRT) tem 69 operacoes: e hipotese, nao prova.
+
+## Alerta de entrada (grupo E): como o sistema opera de fato (so Toquio/HK/Londres)
+
+- Expectativa total +0,03 R (IC 95% -0,17 a +0,24): 2024 -0,65 (93 ops), 2025 +0,06 (159), 2026 +0,30 (216). Sem vantagem provada.
+- Frequencia: 0,61 sinal por dia util (3,1 por semana; 3 a 31 por mes). 40 sinais levam ~13 semanas, nao 3-4.
+- Por janela (3 anos): Toquio +0,26 (112), Toquio+HK +0,04 (98), HK +0,02 (82), Londres -0,12 (176). Observacao feita depois de ver os dados: hipotese, nao regra.
+- Atraso: entrar a mercado depois do toque perde (R por sinal original: 0 min -0,05; 5 min -0,01; 10 min -0,01; 15 min -0,04, contra +0,03 da ordem limite ja posta). Na propria vela do toque, 128 de 468 (27%) ja batem o stop.
+- Tempo de aviso: a zona esta armada 0 velas antes do toque em 2% dos casos; >= 15 min em 39%; >= 1 h em 17%; mediana 2 velas (10 min). Idade da zona no toque: mediana 2 velas.
+
+Conclusao: o alerta util e "ARMADA: poe ordem limite", nunca "entre agora". O aviso e curto, entao o atraso de cron do GitHub (5 a 15 min) come boa parte dele.
+
+## RR 2:1 e timeframe M1 (grupos F, G, H)
+
+Regras fixadas antes de ver os numeros: adocao no M5 se 2025 e 2026 tiverem >= 100 fechadas, expectativa > 0, fator de lucro >= 1,15 e R por semana acima da referencia RR 3 (0,09). No M1 (jun-dez/2026, so hipotese): >= 100 fechadas, expectativa > 0, PF >= 1,15, >= 4 meses positivos e expectativa maior que a do M5 no mesmo periodo e RR.
+
+**M5, 3 anos, janelas Toquio/HK/Londres, spread 0,30 (nenhuma variante atende a regra):**
+
+| Variante | Fechadas | Acerto | Expectativa R | RR previsto medio | R/semana |
+| --- | --- | --- | --- | --- | --- |
+| F0 referencia RR >= 3 | 468 | 18,4% | +0,03 | 5,3 | 0,09 |
+| F2 RR >= 2, alvo = swing mais proximo | 914 | 24,7% | +0,05 | 3,9 | 0,30 |
+| F3 alvo = 1o swing com RR >= 2 | 5346 | 26,1% | 0,00 | 3,2 | 0,00 |
+| F2 com spread 0,60 | 639 | 22,1% | -0,07 | 3,8 | -0,29 |
+| **H1 TP fixo em 2R liquido** | 6528 | 31,6% (equilibrio 33,3%) | **-0,05** [-0,09; -0,02] | 2,0 | -2,13 |
+| H2 H1 com spread 0,60 | 6526 | 28,0% | -0,16 | 2,0 | -6,81 |
+
+Observacao: "RR minimo 2" com alvo no swing mais proximo NAO e um 2:1: o RR previsto medio fica em 3,9. O 2:1 de verdade e o H1 (TP fixo em 2R), que perde nos 3 anos (2024 -0,18; 2025 -0,02; 2026 +0,05).
+
+**M1 (jun-dez/2026, 233.863 velas), janelas, viés vindo do M5:**
+
+| Variante | Fechadas | Expectativa R | Meses positivos | Stop medio | Spread / stop |
+| --- | --- | --- | --- | --- | --- |
+| G0 controle M5 RR >= 3 | 125 | +0,27 | 5/7 | US$ 2,30 | 13% |
+| G2 M1 RR >= 3 | 491 | +0,19 | 4/7 | US$ 1,11 | 27% |
+| G1 controle M5 RR >= 2 | 219 | +0,18 | 7/7 | US$ 2,33 | 13% |
+| G3 M1 RR >= 2 | 892 | +0,12 | 5/7 | US$ 1,18 | 25% |
+| G4 G3 com spread 0,60 | 582 | -0,09 | 1/7 | US$ 1,25 | 24% |
+| G5 M1 RR >= 2, todas as horas | 2428 | -0,02 | 3/7 | US$ 1,24 | 24% |
+| H3 controle M5 TP fixo 2R | 1208 | +0,07 | 5/7 | US$ 3,55 | 8% |
+| H4 M1 TP fixo 2R | 6557 | -0,09 | 1/7 | US$ 1,52 | 20% |
+| H5 H4 com spread 0,60 | 6557 | -0,23 | 0/7 | US$ 1,52 | 20% |
+
+Conclusao: M1 nao bate o M5 no mesmo periodo e RR; o spread e ~25% do stop (contra 13% no M5) e dobrar o spread zera o resultado. A pior sequencia em M1 (RR >= 2) foi ~50 R, cerca de US$ 59 por 0,01 lote: acima de uma banca de US$ 30.
