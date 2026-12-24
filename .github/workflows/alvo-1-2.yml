@@ -1,8 +1,6 @@
 name: Alvo fixo US$ 1 e US$ 2 (regras fixadas antes)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/alvo-1-2]
 jobs:
   rodar:
     runs-on: ubuntu-latest
