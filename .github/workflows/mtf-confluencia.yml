@@ -1,8 +1,6 @@
 name: Confluencia multi-timeframe M1
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/mtf-confluencia]
 jobs:
   ativo:
     runs-on: ubuntu-latest
