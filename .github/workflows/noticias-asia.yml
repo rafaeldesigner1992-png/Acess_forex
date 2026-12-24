@@ -1,8 +1,6 @@
 name: Filtro de noticias e deriva asiatica (regras fixadas antes)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/noticias-asia]
 jobs:
   rodar:
     runs-on: ubuntu-latest

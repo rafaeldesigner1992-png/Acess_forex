@@ -1,8 +1,6 @@
 name: Spread do ouro por hora (ticks Dukascopy)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/spread-ticks]
 jobs:
   spread:
     runs-on: ubuntu-latest

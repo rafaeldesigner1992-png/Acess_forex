@@ -145,3 +145,11 @@ Regras fixadas antes (lib/smc/metodo-liquidez.mjs): liquidez = swings H1/H4 (k=3
 | B4 todas as horas | 455 | 24,6% | -0,08 | 0,86 | 1/5 |
 
 Leitura: a replica fiel gera so ~82 operacoes em 5 ativos x 3 anos (~0,1 por dia por ativo), amostra insuficiente (IC de +-0,5 R). Nada a concluir a favor; o unico lote grande (B4) e negativo. EURUSD (ativo do video) B1: 20 operacoes, +0,17 R, sem poder estatistico. Limites: leitura mecanica do metodo; o video nao apresenta backtest.
+
+## Spread real, filtro de noticias e deriva asiatica (XAUUSD)
+
+**Spread (ticks Dukascopy, 18 dias jun-nov/2026, 6,7 mi ticks; e o spread do Dukascopy, nao o da Exness):** mediana 0,65-0,73 US$/oz em Toquio/HK (00-03 UTC), 0,55 em Londres e no resto; NFP: sobe 1 min antes (mediana 0,96), no minuto da divulgacao mediana 1,18 / p90 4,51 / max 14,86. Os testes anteriores assumiam 0,30: o caso realista e o "spread dobrado".
+
+**Filtro de noticias (bloqueio -30/+15 min em NFP/CPI-like por amplitude da vela das 08:30 NY e FOMC; spread 0,60):** as janelas Toquio/HK/Londres terminam antes das 08:30 NY, entao o filtro nao muda nada nelas (0 sinais bloqueados). Resultado com spread 0,60: Toquio/HK/Londres 321 fechadas, +0,01 R (PF 1,01); Nova York 191, +0,24 R (PF 1,32), com filtro 186, +0,24 R; todas as horas 876, +0,02 R. O +0,24 R de Nova York e hipotese a posteriori (1 de 6 variantes, sem validacao fora da amostra): nao e achado.
+
+**Deriva asiatica comprada (custo 0,70):** J1 00-07 UTC liquido +0,04 (p 0,50); J2 Toquio -0,31 (p 0,65); J3 22(ant)-07 UTC bruto +2,91, liquido +2,21 (p 0,036 > 0,0167, nao atende). O resto do dia (07-24) tambem subiu +1,38 bruto: a amostra e de mercado em alta. Swap e spread mais largo das 22-23 UTC nao entram.
