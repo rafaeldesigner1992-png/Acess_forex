@@ -79,3 +79,20 @@ test('AMD: rompimento que nao volta nao e manipulacao', async () => {
   for (let i = 60; i < 66; i++) c.push(v(i, 99, 99.2, 97 - (i - 60), 97.5 - (i - 60)));
   assert.equal(detectarAMD(c), null);
 });
+
+import { planejar } from '../lib/smc/plano.mjs';
+import { rodarSmcPro } from '../lib/backtest/smcpro.mjs';
+test('planejar: alvoRR escolhe o primeiro swing que ja da o RR pedido', () => {
+  const v = (i, h, l) => ({ t: i * 300000, o: (h + l) / 2, h, l, c: (h + l) / 2, v: 0 });
+  const xs = [100,100,100,101,100,100,100,100,100,103,100,100,100,100,100,112,100,100,100,100,100,100,100,100];
+  const c = xs.map((h, i) => v(i, h, h - 1));
+  const z = { direcao: 'alta', min: 98, max: 99 };
+  const p0 = planejar(z, c, c.length - 1, { minRR: 0, spread: 0 });
+  const p3 = planejar(z, c, c.length - 1, { minRR: 3, spread: 0, alvoRR: 3 });
+  assert.equal(p0.alvo, 101);   // o mais proximo
+  assert.ok(p3.rr >= 3 && p3.alvo > p0.alvo);
+});
+test('smcpro: nao quebra em dados curtos e devolve estrutura', () => {
+  const r = rodarSmcPro([{ t: 0, o: 1, h: 2, l: 0, c: 1, v: 0 }]);
+  assert.deepEqual(r.sinais, []);
+});
