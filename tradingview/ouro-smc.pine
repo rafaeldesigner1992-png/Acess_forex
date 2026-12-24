@@ -23,7 +23,7 @@ bufferATR = input.float(0.1, "Stop: folga (x ATR)", step=0.05, group=gP)
 swingK    = input.int(3, "Alvo: swing com k velas de cada lado", minval=1, group=gP)
 
 gW = "Janelas (horario local de cada bolsa, seg a sex)"
-usaTok = input.bool(true, "Janela Tóquio — liberar sinais 09:00–12:00 JST", tooltip="Liga a janela de Tóquio. Sinais só são liberados dentro das janelas ligadas; fora delas o painel mostra "fora da janela".", group=gW)
+usaTok = input.bool(true, "Janela Tóquio — liberar sinais 09:00–12:00 JST", tooltip="Liga a janela de Tóquio. Sinais só são liberados dentro das janelas ligadas; fora delas o painel mostra 'fora da janela'.", group=gW)
 sTok   = input.string("0900-1200:23456", "Toquio (Asia/Tokyo)", group=gW)
 usaHK = input.bool(true, "Janela Hong Kong — liberar sinais 09:30–12:30 HKT", tooltip="Liga a janela de Hong Kong. Junto com Tóquio, cobre a abertura asiática.", group=gW)
 sHK    = input.string("0930-1230:23456", "Hong Kong (Asia/Hong_Kong)", group=gW)
