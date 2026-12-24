@@ -51,6 +51,7 @@ mostraLiq   = input.bool(true, "Liquidez BSL/SSL (nao varrida)", group=gD)
 liqN        = input.int(3, "Niveis de liquidez de cada lado", minval=1, maxval=5, group=gD)
 mostraPD    = input.bool(true, "Equilibrio D1 (50% da faixa de ontem)", group=gD)
 mostraEstr  = input.bool(true, "BOS / CHoCH", group=gD)
+posD        = input.string(position.middle_left, "Posicao da tabela de direcionamento", options=[position.top_left, position.middle_left, position.bottom_left, position.middle_right, position.bottom_right], group=gD)
 estrK       = input.int(10, "BOS/CHoCH: pivo com k velas de cada lado", minval=3, maxval=30, group=gD)
 
 // ===== ATR (media simples do TR, como no sistema) =====
@@ -457,7 +458,7 @@ if barstate.islast
 // ===== DIRECIONAMENTO: melhor VENDA e melhor COMPRA (so na ultima barra) =====
 var line[]  dL = array.new_line()
 var label[] dB = array.new_label()
-var table tabD = table.new(position.bottom_right, 2, 19, bgcolor=color.new(color.black, 20), border_width=1)
+var table tabD = table.new(posD, 2, 19, bgcolor=color.new(color.black, 20), border_width=1)
 
 f_fmt(float v) => na(v) ? "—" : str.tostring(v, format.mintick)
 
