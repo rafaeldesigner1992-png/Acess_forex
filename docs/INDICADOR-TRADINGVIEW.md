@@ -34,3 +34,18 @@ No gráfico do BTC, abra as configurações do indicador e ajuste:
 - **Ativo 24h:** ligado (ignora as janelas).
 
 Para o ouro, os padrões já servem (spread 0.30, unidades 1).
+
+## v6 "SMC Pro v6 [Rafael]" (mesmo arquivo `tradingview/ouro-smc.pine`)
+
+O que muda em relacao ao SMC Pro v5 do Rafael:
+
+- Stop **alem da zona** (borda distante + 0,1 ATR), nao na vela anterior.
+- OB real (deslocamento >= 1,5 ATR), FVG/OB/IFVG/BREAKER **persistentes** ate serem tocados ou quebrados.
+- Vies EMA20/50 em D1/H4/H1 usando so barras **fechadas** (sem olhar o futuro).
+- RR liquido de spread, limite de risco e janelas Toquio/HK/Londres que **bloqueiam** o sinal.
+- Liquidez BSL/SSL por pivo, removida quando varrida; BOS/CHoCH por fechamento alem do pivo.
+- **Direcionamento**: tabela e linhas com a melhor VENDA e a melhor COMPRA (entrada, stop, TP, RR, risco em US$, liquidez logo apos o stop, vies e premio/desconto).
+- Correcao: o alvo nao quebra mais quando ainda nao ha pivos.
+
+Use no grafico de **5 minutos** (as regras foram validadas em M5). O direcionamento e leitura: so o Telegram/semaforo libera.
+Nao foi compilado fora do TradingView: se aparecer erro vermelho no editor, mande o texto do erro.

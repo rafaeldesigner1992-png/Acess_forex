@@ -1,9 +1,9 @@
 //@version=5
-// Sistema de Probabilidade do Ouro: indicador para o TradingView.
-// Espelha as regras do projeto (docs/REGRAS-ZONAS.md e docs/REGRAS-AMD.md): FVG, OB, IFVG, BREAKER,
-// vies D1/H4/H1, plano (entrada, stop, alvo, RR liquido), janelas de sessao e fase AMD.
-// Use no grafico de 5 minutos do ouro (XAUUSD). Ferramenta de apoio, nao recomendacao.
-indicator("SMC: zonas, vies, janelas e AMD (ouro, BTC...)", shorttitle="SMC", overlay=true, max_boxes_count=300, max_lines_count=20, max_labels_count=200, max_bars_back=500)
+// SMC Pro v6 [Rafael]: espelha as regras VALIDADAS do projeto (docs/REGRAS-ZONAS.md e REGRAS-AMD.md).
+// Zonas FVG/OB/IFVG/BREAKER persistentes, vies EMA20/50 em D1/H4/H1 (sem olhar o futuro), plano com stop ALEM da zona,
+// RR liquido de spread, limite de risco, janelas Toquio/HK/Londres, liquidez BSL/SSL, BOS/CHoCH e DIRECIONAMENTO
+// (melhor venda e melhor compra, com entrada, stop, TP e liquidez). Use no grafico de 5 minutos. Apoio, nao recomendacao.
+indicator("SMC Pro v6 [Rafael]", shorttitle="SMC v6", overlay=true, max_boxes_count=300, max_lines_count=100, max_labels_count=300, max_bars_back=500)
 
 // ===== Parametros =====
 gZ = "Zonas"
@@ -44,6 +44,15 @@ mostraZonas = input.bool(true, "Mostrar zonas", group=gV)
 mostraAMD   = input.bool(true, "Mostrar faixa AMD", group=gV)
 mostraPainel= input.bool(true, "Mostrar painel", group=gV)
 
+gD = "Direcionamento, liquidez e estrutura"
+mostraDirec = input.bool(true, "Direcionamento (melhor venda e melhor compra)", group=gD)
+maxDistATR  = input.float(15.0, "Zona ao alcance: ate (x ATR) do preco", step=1.0, group=gD)
+mostraLiq   = input.bool(true, "Liquidez BSL/SSL (nao varrida)", group=gD)
+liqN        = input.int(3, "Niveis de liquidez de cada lado", minval=1, maxval=5, group=gD)
+mostraPD    = input.bool(true, "Equilibrio D1 (50% da faixa de ontem)", group=gD)
+mostraEstr  = input.bool(true, "BOS / CHoCH", group=gD)
+estrK       = input.int(10, "BOS/CHoCH: pivo com k velas de cada lado", minval=3, maxval=30, group=gD)
+
 // ===== ATR (media simples do TR, como no sistema) =====
 atrS = ta.sma(ta.tr(true), atrN)
 
@@ -83,6 +92,50 @@ var float[] swL = array.new_float()
 var line lnE = na
 var line lnS = na
 var line lnT = na
+var float[] liqH = array.new_float()
+var float[] liqL = array.new_float()
+var float lastPH = na
+var float lastPL = na
+var bool phOk = false
+var bool plOk = false
+
+// remove da lista os niveis de liquidez ja varridos pelo preco
+f_sweep(float[] arr, bool acima) =>
+    int sz = array.size(arr)
+    if sz > 0
+        for i = sz - 1 to 0 by -1
+            float p = array.get(arr, i)
+            if acima ? high > p : low < p
+                array.remove(arr, i)
+
+// nivel mais proximo alem de `ref` (acima ou abaixo)
+f_next(float[] arr, bool acima, float ref) =>
+    float best = na
+    int sz = array.size(arr)
+    if sz > 0
+        for i = 0 to sz - 1
+            float p = array.get(arr, i)
+            if acima ? (p > ref and (na(best) or p < best)) : (p < ref and (na(best) or p > best))
+                best := p
+    best
+
+f_liq_txt(float[] arr, bool acima) =>
+    string t = ""
+    float ref = close
+    for k = 1 to liqN
+        float b = f_next(arr, acima, ref)
+        if not na(b)
+            t := t + (t == "" ? "" : " | ") + str.tostring(b, format.mintick)
+            ref := b
+    t == "" ? "—" : t
+
+f_clr_l(line[] a) =>
+    while array.size(a) > 0
+        line.delete(array.pop(a))
+
+f_clr_b(label[] a) =>
+    while array.size(a) > 0
+        label.delete(array.pop(a))
 
 f_cor(int tp, int d) =>
     tp == 0 ? (d == 1 ? color.new(color.teal, 80) : color.new(color.red, 80)) : tp == 1 ? color.new(color.orange, 78) : color.new(color.purple, 78)
@@ -116,12 +169,12 @@ f_plan(int d, float mn, float mx) =>
     float ent = d == 1 ? mx : mn
     float stp = d == 1 ? mn - bufferATR * atr : mx + bufferATR * atr
     float alvo = na
-    if d == 1
+    if d == 1 and array.size(swH) > 0
         for i = 0 to array.size(swH) - 1
             float p = array.get(swH, i)
             if p > ent and (na(alvo) or p < alvo)
                 alvo := p
-    else
+    else if d == -1 and array.size(swL) > 0
         for i = 0 to array.size(swL) - 1
             float p = array.get(swL, i)
             if p < ent and (na(alvo) or p > alvo)
@@ -131,6 +184,41 @@ f_plan(int d, float mn, float mx) =>
     float rr = na(ganho) ? na : (ganho - spreadUSD) / (risco + spreadUSD)
     bool ok = not na(rr) and rr >= minRR and (riscoMax <= 0 or (risco + spreadUSD) * unidades <= riscoMax)
     [ent, stp, alvo, rr, ok]
+
+// Melhor zona de um lado: ainda nao tocada, plano aprovado, ao alcance do preco; vence o maior RR (empate: a mais proxima)
+f_best(int d) =>
+    bool achou = false
+    float bMn = na
+    float bMx = na
+    float bEnt = na
+    float bStp = na
+    float bAlvo = na
+    float bRR = na
+    float bRisco = na
+    float bDist = na
+    int bTipo = 0
+    float atr = nz(atrS)
+    int n = array.size(zMin)
+    if n > 0
+        for i = 0 to n - 1
+            if array.get(zDir, i) == d and not array.get(zTouch, i)
+                float mn = array.get(zMin, i)
+                float mx = array.get(zMax, i)
+                float dist = d == 1 ? close - mx : mn - close
+                if dist >= 0 and dist <= maxDistATR * atr
+                    [ent, stp, alvo, rr, ok] = f_plan(d, mn, mx)
+                    if ok and (not achou or rr > bRR or (rr == bRR and dist < bDist))
+                        achou := true
+                        bMn := mn
+                        bMx := mx
+                        bEnt := ent
+                        bStp := stp
+                        bAlvo := alvo
+                        bRR := rr
+                        bRisco := (math.abs(ent - stp) + spreadUSD) * unidades
+                        bDist := dist
+                        bTipo := array.get(zTipo, i)
+    [achou, bMn, bMx, bEnt, bStp, bAlvo, bRR, bRisco, bDist, bTipo]
 
 // ===== AMD (porta de lib/smc/amd.mjs; so calculado na ultima barra) =====
 f_amd() =>
@@ -206,6 +294,14 @@ float sigRR = na
 
 ph = ta.pivothigh(high, swingK, swingK)
 pl = ta.pivotlow(low, swingK, swingK)
+ph2 = ta.pivothigh(high, estrK, estrK)
+pl2 = ta.pivotlow(low, estrK, estrK)
+
+// equilibrio D1: 50% da faixa de ontem (so dados fechados)
+dHi  = request.security(syminfo.tickerid, "D", high[1], lookahead=barmerge.lookahead_on)
+dLo  = request.security(syminfo.tickerid, "D", low[1],  lookahead=barmerge.lookahead_on)
+dMid = (dHi + dLo) / 2
+plot(mostraPD ? dMid : na, "Equilibrio D1", color=color.new(color.gray, 30), style=plot.style_linebr, linewidth=1)
 
 if barstate.isconfirmed
     if not na(ph)
@@ -216,6 +312,32 @@ if barstate.isconfirmed
         array.push(swL, pl)
         if array.size(swL) > 300
             array.shift(swL)
+
+    // liquidez nao varrida (BSL acima, SSL abaixo)
+    f_sweep(liqH, true)
+    f_sweep(liqL, false)
+    if not na(ph)
+        array.push(liqH, ph)
+        if array.size(liqH) > 100
+            array.shift(liqH)
+    if not na(pl)
+        array.push(liqL, pl)
+        if array.size(liqL) > 100
+            array.shift(liqL)
+
+    // BOS (a favor do vies) / CHoCH (contra o vies): quebra com FECHAMENTO alem do ultimo pivo
+    if not na(ph2)
+        lastPH := ph2
+        phOk := true
+    if not na(pl2)
+        lastPL := pl2
+        plOk := true
+    if mostraEstr and phOk and close > lastPH
+        phOk := false
+        label.new(bar_index, high, biasF == 1 ? "BOS ▲" : biasF == -1 ? "CHoCH ▲" : "Quebra ▲", style=label.style_label_down, color=biasF == 1 ? color.new(color.blue, 10) : color.new(color.orange, 10), textcolor=color.white, size=size.tiny)
+    if mostraEstr and plOk and close < lastPL
+        plOk := false
+        label.new(bar_index, low, biasF == -1 ? "BOS ▼" : biasF == 1 ? "CHoCH ▼" : "Quebra ▼", style=label.style_label_up, color=biasF == -1 ? color.new(color.blue, 10) : color.new(color.orange, 10), textcolor=color.white, size=size.tiny)
 
     // 1) evoluir zonas existentes (so a partir da vela seguinte a criacao)
     int n = array.size(zMin)
@@ -281,8 +403,10 @@ if barstate.isconfirmed
                     break
 
 // ===== Sinais =====
-plotshape(sigNow and sigDir == 1, "Sinal compra", shape.labelup, location.belowbar, color.new(color.green, 0), text="▲ " + (emJanela ? "LIBERADO" : "fora da janela"), textcolor=color.white, size=size.small)
-plotshape(sigNow and sigDir == -1, "Sinal venda", shape.labeldown, location.abovebar, color.new(color.red, 0), text="▼ " + (emJanela ? "LIBERADO" : "fora da janela"), textcolor=color.white, size=size.small)
+plotshape(sigNow and sigDir == 1 and emJanela, "Compra liberada", shape.labelup, location.belowbar, color.new(color.green, 0), text="▲ LIBERADO", textcolor=color.white, size=size.small)
+plotshape(sigNow and sigDir == 1 and not emJanela, "Compra fora da janela", shape.labelup, location.belowbar, color.new(color.gray, 20), text="▲ fora da janela", textcolor=color.white, size=size.small)
+plotshape(sigNow and sigDir == -1 and emJanela, "Venda liberada", shape.labeldown, location.abovebar, color.new(color.red, 0), text="▼ LIBERADO", textcolor=color.white, size=size.small)
+plotshape(sigNow and sigDir == -1 and not emJanela, "Venda fora da janela", shape.labeldown, location.abovebar, color.new(color.gray, 20), text="▼ fora da janela", textcolor=color.white, size=size.small)
 alertcondition(sigNow and emJanela, "Ouro SMC: LIBERADO", "Sinal liberado no ouro: zona tocada, viés alinhado, RR aprovado, dentro da janela.")
 
 // ===== Faixa AMD e painel (so na ultima barra) =====
@@ -297,7 +421,7 @@ if barstate.islast
     box.delete(amdBox)
     label.delete(amdLbl)
     if mostraAMD and fase != "nenhum"
-        amdBox := box.new(bar_index - amdAccN - amdVal / 2, aHi, bar_index, aLo, border_color=color.new(color.aqua, 20), bgcolor=color.new(color.aqua, 90), border_style=line.style_dashed)
+        amdBox := box.new(math.max(0, bar_index - amdAccN - 30), aHi, bar_index, aLo, border_color=color.new(color.aqua, 20), bgcolor=color.new(color.aqua, 90), border_style=line.style_dashed)
         amdLbl := label.new(bar_index, aHi, "AMD: " + fase + (dAmd == 1 ? " alta" : dAmd == -1 ? " baixa" : ""), style=label.style_label_down, color=color.new(color.aqua, 20), textcolor=color.black, size=size.small)
 
     int armadas = 0
@@ -328,3 +452,77 @@ if barstate.islast
         table.cell(painel, 1, 6, fase + (dAmd == 1 ? " alta" : dAmd == -1 ? " baixa" : ""), text_color=color.aqua, text_size=size.small)
         table.cell(painel, 0, 7, "Spread", text_color=color.white, text_size=size.small)
         table.cell(painel, 1, 7, str.tostring(spreadUSD, "#.00") + " (preco)", text_color=color.silver, text_size=size.small)
+
+
+// ===== DIRECIONAMENTO: melhor VENDA e melhor COMPRA (so na ultima barra) =====
+var line[]  dL = array.new_line()
+var label[] dB = array.new_label()
+var table tabD = table.new(position.bottom_right, 2, 19, bgcolor=color.new(color.black, 20), border_width=1)
+
+f_fmt(float v) => na(v) ? "—" : str.tostring(v, format.mintick)
+
+f_lado(int r0, int d, string titulo, color cor, bool ach, float mn, float mx, float ent, float stp, float alvo, float rr, float risco, float dist, float liq, int tipo) =>
+    string zt = tipo == 0 ? "FVG" : tipo == 1 ? "OB" : tipo == 2 ? "IFVG" : "BREAKER"
+    color fundo = color.new(cor, 85)
+    table.cell(tabD, 0, r0, titulo, text_color=cor, text_size=size.small, bgcolor=fundo)
+    table.cell(tabD, 1, r0, ach ? zt + " " + f_fmt(mn) + "–" + f_fmt(mx) + " (a " + f_fmt(dist) + ")" : "sem zona aprovada ao alcance", text_color=color.white, text_size=size.small, bgcolor=fundo)
+    table.cell(tabD, 0, r0 + 1, "Entrada", text_color=color.silver, text_size=size.small)
+    table.cell(tabD, 1, r0 + 1, ach ? f_fmt(ent) : "—", text_color=color.white, text_size=size.small)
+    table.cell(tabD, 0, r0 + 2, "Stop (alem da zona)", text_color=color.silver, text_size=size.small)
+    table.cell(tabD, 1, r0 + 2, ach ? f_fmt(stp) : "—", text_color=color.red, text_size=size.small)
+    table.cell(tabD, 0, r0 + 3, "TP (swing)", text_color=color.silver, text_size=size.small)
+    table.cell(tabD, 1, r0 + 3, ach ? f_fmt(alvo) : "—", text_color=color.lime, text_size=size.small)
+    table.cell(tabD, 0, r0 + 4, "RR liq. / risco", text_color=color.silver, text_size=size.small)
+    table.cell(tabD, 1, r0 + 4, ach ? "1:" + str.tostring(rr, "#.0") + " | ~US$ " + str.tostring(risco, "#.00") + " (0,01 lote)" : "—", text_color=color.white, text_size=size.small)
+    table.cell(tabD, 0, r0 + 5, "Liquidez apos o stop", text_color=color.silver, text_size=size.small)
+    table.cell(tabD, 1, r0 + 5, ach ? (na(liq) ? "nenhuma proxima" : f_fmt(liq) + " (varrida possivel)") : "—", text_color=color.orange, text_size=size.small)
+    table.cell(tabD, 0, r0 + 6, "Vies", text_color=color.silver, text_size=size.small)
+    table.cell(tabD, 1, r0 + 6, not ach ? "—" : d == biasF ? "a favor: pode liberar" : "CONTRA/neutro: NAO libera", text_color=not ach ? color.gray : d == biasF ? color.lime : color.orange, text_size=size.small)
+    bool pdOk = d == 1 ? ent < dMid : ent > dMid
+    table.cell(tabD, 0, r0 + 7, "Premio/desconto", text_color=color.silver, text_size=size.small)
+    table.cell(tabD, 1, r0 + 7, not ach or na(dMid) ? "—" : pdOk ? (d == 1 ? "desconto ✓" : "premio ✓") : (d == 1 ? "premio ✗ (compra cara)" : "desconto ✗ (venda barata)"), text_color=not ach or na(dMid) ? color.gray : pdOk ? color.lime : color.orange, text_size=size.small)
+
+f_trace(bool ach, float ent, float stp, float alvo, float rr, string nome, color cor) =>
+    if ach
+        array.push(dL, line.new(bar_index - 5, ent, bar_index + 25, ent, color=cor, style=line.style_solid, width=2))
+        array.push(dL, line.new(bar_index - 5, stp, bar_index + 25, stp, color=color.red, style=line.style_dashed, width=1))
+        array.push(dL, line.new(bar_index - 5, alvo, bar_index + 25, alvo, color=color.lime, style=line.style_dashed, width=1))
+        array.push(dB, label.new(bar_index + 26, ent, nome + " " + f_fmt(ent) + " (RR 1:" + str.tostring(rr, "#.0") + ")", style=label.style_label_left, color=color.new(cor, 30), textcolor=color.white, size=size.tiny))
+        array.push(dB, label.new(bar_index + 26, stp, "STOP " + f_fmt(stp), style=label.style_label_left, color=color.new(color.red, 40), textcolor=color.white, size=size.tiny))
+        array.push(dB, label.new(bar_index + 26, alvo, "TP " + f_fmt(alvo), style=label.style_label_left, color=color.new(color.green, 40), textcolor=color.white, size=size.tiny))
+
+if barstate.islast
+    f_clr_l(dL)
+    f_clr_b(dB)
+    [aV, mnV, mxV, entV, stpV, alvV, rrV, rskV, dsV, tpV] = f_best(-1)
+    [aC, mnC, mxC, entC, stpC, alvC, rrC, rskC, dsC, tpC] = f_best(1)
+    float liqV = aV ? f_next(liqH, true, stpV) : na
+    float liqC = aC ? f_next(liqL, false, stpC) : na
+
+    if mostraDirec
+        table.cell(tabD, 0, 0, timeframe.period != "5" ? "⚠ use M5" : "DIRECIONAMENTO", text_color=timeframe.period != "5" ? color.orange : color.aqua, text_size=size.small, bgcolor=color.new(color.black, 0))
+        table.cell(tabD, 1, 0, f_fmt(close) + (emJanela ? " | janela aberta" : " | FORA da janela"), text_color=emJanela ? color.lime : color.gray, text_size=size.small, bgcolor=color.new(color.black, 0))
+        f_lado(1, -1, "🔴 VENDA", color.red, aV, mnV, mxV, entV, stpV, alvV, rrV, rskV, dsV, liqV, tpV)
+        f_lado(9, 1, "🟢 COMPRA", color.green, aC, mnC, mxC, entC, stpC, alvC, rrC, rskC, dsC, liqC, tpC)
+        table.cell(tabD, 0, 17, "BSL (acima)", text_color=color.new(color.red, 20), text_size=size.small)
+        table.cell(tabD, 1, 17, f_liq_txt(liqH, true), text_color=color.white, text_size=size.small)
+        table.cell(tabD, 0, 18, "SSL (abaixo)", text_color=color.new(color.green, 20), text_size=size.small)
+        table.cell(tabD, 1, 18, f_liq_txt(liqL, false), text_color=color.white, text_size=size.small)
+        f_trace(aV, entV, stpV, alvV, rrV, "VENDA", color.red)
+        f_trace(aC, entC, stpC, alvC, rrC, "COMPRA", color.green)
+
+    if mostraLiq
+        float refH = close
+        for k = 1 to liqN
+            float pH = f_next(liqH, true, refH)
+            if not na(pH)
+                array.push(dL, line.new(bar_index - 60, pH, bar_index + 25, pH, color=color.new(color.red, 25), style=line.style_dotted, width=1))
+                array.push(dB, label.new(bar_index + 26, pH, "BSL " + f_fmt(pH), style=label.style_label_left, color=color.new(color.red, 75), textcolor=color.white, size=size.tiny))
+                refH := pH
+        float refL = close
+        for k = 1 to liqN
+            float pL = f_next(liqL, false, refL)
+            if not na(pL)
+                array.push(dL, line.new(bar_index - 60, pL, bar_index + 25, pL, color=color.new(color.green, 25), style=line.style_dotted, width=1))
+                array.push(dB, label.new(bar_index + 26, pL, "SSL " + f_fmt(pL), style=label.style_label_left, color=color.new(color.green, 75), textcolor=color.white, size=size.tiny))
+                refL := pL
