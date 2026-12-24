@@ -14,7 +14,9 @@ import { planejar } from '../lib/smc/plano.mjs';
 import { criarViesMultiTF } from '../lib/smc/vies.mjs';
 import { decidir } from '../lib/semaforo.mjs';
 import { eventos } from '../lib/estado.mjs';
-import { montarMensagens } from '../lib/alertas.mjs';
+import { montarMensagens, montarDirecionamento } from '../lib/alertas.mjs';
+import { direcionamento } from '../lib/direcionamento.mjs';
+import { atrSeries } from '../lib/candles.mjs';
 import { enviar } from '../lib/telegram.mjs';
 import { buscarCalendarioUSD } from '../lib/calendar.mjs';
 
@@ -94,6 +96,15 @@ async function main() {
   const mapa = lista
     .filter((x) => x.zona.estado === 'ativa' && x.plano?.aprovado && x.distancia >= 0)
     .sort((a, b) => a.distancia - b.distancia).slice(0, 5);
+
+  if (args.has('--direcionamento')) {
+    const atr = atrSeries(w).at(-1);
+    const dir = direcionamento({ lista, w, preco, atr, vies, spread: CONFIG.spreadUSD, unidades: CONFIG.unidades });
+    const msg = montarDirecionamento(dir, { ativoNome: CONFIG.ativo.nome, agoraMs, emJanela: sem.janelas.length > 0 });
+    console.log(msg.replace(/<[^>]+>/g, ''));
+    await enviar(msg, { seco: SECO });
+    return;
+  }
 
   const atual = {
     estado: sem.estado,
