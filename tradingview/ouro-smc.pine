@@ -82,7 +82,7 @@ volBaixo  = input.float(0.7, "Volume BAIXO se as ultimas 5 velas < x da media", 
 volAlto   = input.float(1.3, "Volume ALTO se as ultimas 5 velas > x da media", step=0.05, minval=0.5, group=gQ)
 
 gD = "Direcionamento, liquidez e estrutura"
-mostraDirec = input.bool(true, "Direcionamento (melhor venda e melhor compra)", group=gD)
+mostraDirec = input.bool(false, "Tabela antiga de direcionamento (o painel de decisao ja mostra as zonas de entrada)", group=gD)
 maxDistATR  = input.float(15.0, "Zona ao alcance: ate (x ATR) do preco", step=1.0, group=gD)
 mostraLiq   = input.bool(true, "Liquidez BSL/SSL (nao varrida)", group=gD)
 liqN        = input.int(3, "Niveis de liquidez de cada lado", minval=1, maxval=5, group=gD)
