@@ -23,14 +23,14 @@ bufferATR = input.float(0.1, "Stop: folga (x ATR)", step=0.05, group=gP)
 swingK    = input.int(3, "Alvo: swing com k velas de cada lado", minval=1, group=gP)
 
 gW = "Janelas (horario local de cada bolsa, seg a sex)"
-usaTok = input.bool(true, "Toquio", group=gW)
+usaTok = input.bool(true, "Janela Tóquio — liberar sinais 09:00–12:00 JST", tooltip="Liga a janela de Tóquio. Sinais só são liberados dentro das janelas ligadas; fora delas o painel mostra "fora da janela".", group=gW)
 sTok   = input.string("0900-1200:23456", "Toquio (Asia/Tokyo)", group=gW)
-usaHK  = input.bool(true, "Hong Kong", group=gW)
+usaHK = input.bool(true, "Janela Hong Kong — liberar sinais 09:30–12:30 HKT", tooltip="Liga a janela de Hong Kong. Junto com Tóquio, cobre a abertura asiática.", group=gW)
 sHK    = input.string("0930-1230:23456", "Hong Kong (Asia/Hong_Kong)", group=gW)
-usaLon = input.bool(true, "Londres", group=gW)
+usaLon = input.bool(true, "Janela Londres — liberar sinais 08:00–11:30", tooltip="Liga a janela de Londres, a sessão com mais liquidez do ouro na Europa.", group=gW)
 sLon   = input.string("0800-1130:23456", "Londres (Europe/London)", group=gW)
-usa24h = input.bool(false, "Ativo 24h (BTC): ignorar janelas", group=gW)
-usaNY  = input.bool(false, "Nova York", group=gW)
+usa24h = input.bool(false, "Ativo 24h (BTC) — ignorar as janelas", tooltip="Use só em ativos que negociam o dia todo, como BTC. Desliga o filtro de horário.", group=gW)
+usaNY = input.bool(false, "Janela Nova York — liberar sinais 08:00–11:30", tooltip="Desligada por padrão: o teste dessa janela não confirmou vantagem.", group=gW)
 sNY    = input.string("0800-1130:23456", "Nova York (America/New_York)", group=gW)
 
 gM = "AMD (acumulacao, manipulacao, distribuicao)"
@@ -41,53 +41,62 @@ amdRet    = input.int(3, "Varrida: velas para voltar", minval=1, group=gM)
 amdVal    = input.int(60, "Validade da faixa (velas)", minval=10, maxval=150, group=gM)
 
 gV = "Visual"
-mostraZonas = input.bool(true, "Mostrar zonas", group=gV)
-mostraAMD   = input.bool(true, "Mostrar faixa AMD", group=gV)
-mostraPainel= input.bool(false, "Mostrar painel antigo (Estado, vieses, janela, AMD)", group=gV)
+mostraZonas = input.bool(true, "Zonas FVG/OB do M5 — onde o preço costuma reagir", tooltip="Desenha as caixas de FVG (vazio entre velas) e OB (última vela contrária antes de um impulso), mais as invertidas (IFVG e Breaker). São as zonas de entrada do método.", group=gV)
+mostraAMD = input.bool(true, "Faixa AMD — acumulação, manipulação, distribuição", tooltip="Marca a faixa lateral que antecede a varrida de liquidez e a direção provável depois dela.", group=gV)
+mostraPainel = input.bool(false, "Painel antigo — estado, vieses, janela, AMD", tooltip="Painel original. O painel de decisão novo já mostra tudo isso; deixe desligado para não poluir.", group=gV)
 
 gE = "Elliott (confluencia SMC + Elliott) - HIPOTESE, NAO validada"
-mostraEll = input.bool(true, "Mostrar zona de Elliott (retracao da ultima perna)", group=gE)
-soConf    = input.bool(false, "Liberar sinal e armada SO com confluencia SMC + Elliott", group=gE)
+mostraEll = input.bool(true, "Zona de Elliott — retração 50% a 78,6% da última perna", tooltip="Mostra onde uma correção costuma terminar (onda 2/4). HIPÓTESE do grupo; no teste a confluência com SMC não foi significativa.", group=gE)
+soConf = input.bool(false, "Só liberar sinal com Elliott + SMC", tooltip="Quando ligado, o sinal só sai se a zona SMC sobrepuser a zona de Elliott. Reduz muito os sinais.", group=gE)
 elK       = input.int(5, "Perna: pivo com k velas de cada lado", minval=2, maxval=15, group=gE)
 elMinATR  = input.float(3.0, "Perna minima (x ATR)", step=0.5, group=gE)
 fibLo     = input.float(0.5, "Zona de Elliott: de (fracao da perna)", step=0.05, minval=0.1, maxval=0.9, group=gE)
 fibHi     = input.float(0.786, "Zona de Elliott: ate (fracao da perna)", step=0.01, minval=0.2, maxval=1.0, group=gE)
 
 gL = "Liquidez do periodo + estrutura (confluencia) - HIPOTESE, NAO validada"
-mostraRng = input.bool(true, "Mostrar maxima/minima do periodo como zonas de liquidez", group=gL)
+mostraRng = input.bool(true, "Liquidez do período — máxima e mínima de N candles", tooltip="Faixas vermelha (máxima) e verde (mínima) onde ficam stops acumulados; o preço costuma ser atraído até elas.", group=gL)
 rngN      = input.int(500, "Periodo (candles) da maxima/minima", minval=50, maxval=5000, group=gL)
 rngEsp    = input.float(0.3, "Espessura da zona de liquidez (x ATR)", step=0.1, minval=0.05, group=gL)
-soLq      = input.bool(false, "Liberar sinal e armada SO com confluencia de estrutura (ultimo BOS/CHoCH a favor + zona em desconto/premio)", group=gL)
+soLq = input.bool(false, "Só liberar sinal com estrutura a favor", tooltip="Exige que o último BOS/CHoCH seja a favor e a zona esteja em desconto (compra) ou prêmio (venda) do range.", group=gL)
 
 gT = "Multi-timeframe: D1 premio/desconto, H4 e H1 (zonas + tendencia)"
-mostraPDd = input.bool(true, "Zonas de PREMIO e DESCONTO do Diario", group=gT)
+mostraPDd = input.bool(true, "Prêmio e desconto do Diário — faixas vermelha e verde", tooltip="Divide a faixa dos últimos N dias ao meio: acima de 50% é prêmio (favorece venda), abaixo é desconto (favorece compra).", group=gT)
 pdN       = input.int(20, "Diario: faixa = maxima/minima dos ultimos N dias", minval=3, maxval=250, group=gT)
-mostraH4  = input.bool(true, "Mostrar zonas FVG/OB do H4", group=gT)
-mostraH1  = input.bool(true, "Mostrar zonas FVG/OB do H1", group=gT)
+mostraH4 = input.bool(true, "Zonas FVG/OB do H4 — zonas de tempo maior", tooltip="Mostra as zonas mais próximas do H4. Zonas maiores costumam segurar o preço com mais força.", group=gT)
+mostraH1 = input.bool(true, "Zonas FVG/OB do H1 — zonas de tempo maior", tooltip="Mesma ideia do H4, no H1.", group=gT)
 nHtf      = input.int(3, "Zonas H4/H1 mostradas (as mais proximas do preco)", minval=1, maxval=8, group=gT)
 candDist  = input.float(6.0, "Zona de entrada candidata: ate (x ATR) do preco", step=0.5, minval=1.0, group=gT)
 candNota  = input.int(3, "Zona de entrada: nota minima (0-6) para aceitar o alvo na liquidez seguinte", minval=0, maxval=6, group=gT)
-soPD      = input.bool(false, "Liberar sinal e armada SO a favor do premio/desconto diario (compra em desconto, venda em premio)", group=gT)
+soPD = input.bool(false, "Só liberar sinal a favor do prêmio/desconto", tooltip="Compra só em desconto e venda só em prêmio do Diário. Filtro opcional, não validado.", group=gT)
 
 gQ = "Painel de decisao (layout) e volume"
-mostraPD2 = input.bool(true, "Painel de decisao (resumo unico)", group=gQ)
+mostraPD2 = input.bool(true, "Painel de decisão — resumo único com checklist", tooltip="Tabela com estado, checklist, volume, MACD e zonas de entrada. É o painel principal.", group=gQ)
 posPD     = input.string(position.middle_right, "Posicao do painel de decisao", options=[position.top_left, position.top_right, position.middle_left, position.middle_right, position.bottom_left, position.bottom_right, position.bottom_center], group=gQ)
 tamPD     = input.string(size.small, "Tamanho do texto do painel", options=[size.tiny, size.small, size.normal], group=gQ)
-pdChk     = input.bool(true, "Painel: checklist (janela, vieses, diario, estrutura, Elliott)", group=gQ)
-pdVol     = input.bool(true, "Painel: volume", group=gQ)
-pdEnt     = input.bool(true, "Painel: zonas de entrada (compra e venda)", group=gQ)
-mostraMtfTab = input.bool(false, "Mostrar tabela antiga H4/H1 (no centro inferior)", group=gQ)
+pdChk = input.bool(true, "Painel: checklist — janela, vieses, diário, estrutura", tooltip="Linhas de conferência rápida antes de operar.", group=gQ)
+pdVol = input.bool(true, "Painel: volume e MACD — força do movimento", tooltip="Mostra volume das últimas 5 velas contra a média e o estado do MACD (momento).", group=gQ)
+pdEnt = input.bool(true, "Painel: zonas de entrada — compra e venda", tooltip="Lista a melhor zona de cada lado, com nota, status, entrada, stop e alvo.", group=gQ)
+mostraCand = input.bool(true, "Zonas de entrada no gráfico — caixa, entrada, stop e alvo", tooltip="Desenha no gráfico a melhor zona de compra e de venda, com linhas de entrada, stop e alvo.", group=gQ)
+mostraSinais = input.bool(true, "Marcadores de sinal — ▲ LIBERADO, ★ e ◆", tooltip="Etiquetas no candle em que uma zona é tocada com viés, RR e janela aprovados.", group=gQ)
+mostraMtfTab = input.bool(false, "Tabela antiga H4/H1 — centro inferior", tooltip="Tabela da versão anterior. O painel de decisão já cobre isso.", group=gQ)
 volN      = input.int(20, "Volume: media de N velas", minval=5, maxval=200, group=gQ)
 volBaixo  = input.float(0.7, "Volume BAIXO se as ultimas 5 velas < x da media", step=0.05, minval=0.1, group=gQ)
 volAlto   = input.float(1.3, "Volume ALTO se as ultimas 5 velas > x da media", step=0.05, minval=0.5, group=gQ)
 
+gX = "MACD (momento do preço)"
+mostraMACD = input.bool(true, "MACD no painel — força e direção do movimento", tooltip="O MACD mede MOMENTO do preço (diferença entre médias), não volume. Mostra se o movimento está acelerando ou perdendo força. Junto com o volume, ajuda a ver tendência cansada.", group=gX)
+mostraMacdMarca = input.bool(false, "Marcar cruzamentos do MACD no gráfico", tooltip="Triângulos pequenos no rodapé do gráfico quando a linha MACD cruza a linha de sinal.", group=gX)
+macdF = input.int(12, "MACD: média rápida", minval=2, tooltip="Padrão do mercado: 12.", group=gX)
+macdS = input.int(26, "MACD: média lenta", minval=3, tooltip="Padrão do mercado: 26.", group=gX)
+macdG = input.int(9, "MACD: linha de sinal", minval=2, tooltip="Padrão do mercado: 9.", group=gX)
+
 gD = "Direcionamento, liquidez e estrutura"
-mostraDirec = input.bool(false, "Tabela antiga de direcionamento (o painel de decisao ja mostra as zonas de entrada)", group=gD)
+mostraDirec = input.bool(false, "Tabela antiga de direcionamento", tooltip="Tabela da versão anterior com melhor compra e venda. Desligada por padrão.", group=gD)
 maxDistATR  = input.float(15.0, "Zona ao alcance: ate (x ATR) do preco", step=1.0, group=gD)
-mostraLiq   = input.bool(true, "Liquidez BSL/SSL (nao varrida)", group=gD)
+mostraLiq = input.bool(true, "Liquidez BSL/SSL — topos e fundos ainda não varridos", tooltip="Linhas com os pontos onde há stops acumulados (BSL acima, SSL abaixo), usados como alvo.", group=gD)
 liqN        = input.int(3, "Niveis de liquidez de cada lado", minval=1, maxval=5, group=gD)
-mostraPD    = input.bool(true, "Equilibrio D1 (50% da faixa de ontem)", group=gD)
-mostraEstr  = input.bool(true, "BOS / CHoCH", group=gD)
+mostraPD = input.bool(true, "Equilíbrio D1 — 50% da faixa de ontem", tooltip="Linha cinza no meio da faixa de ontem; separa prêmio de desconto no curto prazo.", group=gD)
+mostraEstr = input.bool(true, "BOS / CHoCH — quebras de estrutura", tooltip="BOS é a quebra a favor da tendência (continuação). CHoCH é a quebra contra (possível virada).", group=gD)
 posD        = input.string(position.middle_left, "Posicao da tabela de direcionamento", options=[position.top_left, position.middle_left, position.bottom_left, position.middle_right, position.bottom_right], group=gD)
 estrK       = input.int(10, "BOS/CHoCH: pivo com k velas de cada lado", minval=3, maxval=30, group=gD)
 
@@ -537,6 +546,12 @@ rngHi := ta.highest(high, rngN)
 rngLo := ta.lowest(low, rngN)
 rngMid := (rngHi + rngLo) / 2
 float vMa = ta.sma(volume, volN)
+[mLine, mSig, mHist] = ta.macd(close, macdF, macdS, macdG)
+bool mAcel = mHist > nz(mHist[1])
+bool mCruzaUp = ta.crossover(mLine, mSig)
+bool mCruzaDn = ta.crossunder(mLine, mSig)
+plotshape(mostraMacdMarca and mCruzaUp, "MACD cruza para cima", shape.triangleup, location.bottom, color.new(color.teal, 0), size=size.tiny)
+plotshape(mostraMacdMarca and mCruzaDn, "MACD cruza para baixo", shape.triangledown, location.bottom, color.new(color.maroon, 0), size=size.tiny)
 float vMa5 = ta.sma(volume, 5)
 float rv5 = vMa > 0 ? vMa5 / vMa : na
 dPos := na(dRH) or na(dRL) or dRH <= dRL ? na : (close - dRL) / (dRH - dRL)
@@ -725,14 +740,14 @@ if barstate.isconfirmed and barstate.isrealtime and emJanela
     lastArmC := armC ? entC0 : na
 
 // ===== Sinais =====
-plotshape(sigNow and sigDir == 1 and emJanela, "Compra liberada", shape.labelup, location.belowbar, color.new(color.green, 0), text="▲ LIBERADO", textcolor=color.white, size=size.small)
-plotshape(sigNow and sigDir == 1 and not emJanela, "Compra fora da janela", shape.labelup, location.belowbar, color.new(color.gray, 20), text="▲ fora da janela", textcolor=color.white, size=size.small)
-plotshape(sigNow and sigDir == -1 and emJanela, "Venda liberada", shape.labeldown, location.abovebar, color.new(color.red, 0), text="▼ LIBERADO", textcolor=color.white, size=size.small)
-plotshape(sigNow and sigDir == -1 and not emJanela, "Venda fora da janela", shape.labeldown, location.abovebar, color.new(color.gray, 20), text="▼ fora da janela", textcolor=color.white, size=size.small)
-plotshape(sigNow and sigConf and sigDir == 1 and emJanela, "Compra com confluencia Elliott", shape.labelup, location.belowbar, color.new(color.orange, 0), text="★ CONFLUENCIA", textcolor=color.white, size=size.small)
-plotshape(sigNow and sigConf and sigDir == -1 and emJanela, "Venda com confluencia Elliott", shape.labeldown, location.abovebar, color.new(color.orange, 0), text="★ CONFLUENCIA", textcolor=color.white, size=size.small)
-plotshape(sigNow and sigLq and sigDir == 1 and emJanela, "Compra com estrutura", shape.labelup, location.belowbar, color.new(color.blue, 0), text="◆ ESTRUTURA", textcolor=color.white, size=size.small)
-plotshape(sigNow and sigLq and sigDir == -1 and emJanela, "Venda com estrutura", shape.labeldown, location.abovebar, color.new(color.blue, 0), text="◆ ESTRUTURA", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigDir == 1 and emJanela, "Compra liberada", shape.labelup, location.belowbar, color.new(color.green, 0), text="▲ LIBERADO", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigDir == 1 and not emJanela, "Compra fora da janela", shape.labelup, location.belowbar, color.new(color.gray, 20), text="▲ fora da janela", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigDir == -1 and emJanela, "Venda liberada", shape.labeldown, location.abovebar, color.new(color.red, 0), text="▼ LIBERADO", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigDir == -1 and not emJanela, "Venda fora da janela", shape.labeldown, location.abovebar, color.new(color.gray, 20), text="▼ fora da janela", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigConf and sigDir == 1 and emJanela, "Compra com confluencia Elliott", shape.labelup, location.belowbar, color.new(color.orange, 0), text="★ CONFLUENCIA", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigConf and sigDir == -1 and emJanela, "Venda com confluencia Elliott", shape.labeldown, location.abovebar, color.new(color.orange, 0), text="★ CONFLUENCIA", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigLq and sigDir == 1 and emJanela, "Compra com estrutura", shape.labelup, location.belowbar, color.new(color.blue, 0), text="◆ ESTRUTURA", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigLq and sigDir == -1 and emJanela, "Venda com estrutura", shape.labeldown, location.abovebar, color.new(color.blue, 0), text="◆ ESTRUTURA", textcolor=color.white, size=size.small)
 alertcondition(sigNow and sigLq and emJanela, "SMC: confluencia de estrutura e liquidez", "Zona SMC tocada a favor do ultimo BOS/CHoCH, em desconto/premio do range, janela aberta.")
 alertcondition(sigNow and sigConf and emJanela, "SMC + Elliott: CONFLUENCIA", "Zona SMC tocada dentro da zona de Elliott (50-78,6% da perna), a favor do vies, janela aberta.")
 alertcondition(sigNow and emJanela, "Ouro SMC: LIBERADO", "Sinal liberado no ouro: zona tocada, viés alinhado, RR aprovado, dentro da janela.")
@@ -837,8 +852,9 @@ f_cand_show(bool ach, int d, float mn, float mx, float ent, float stp, float alv
         table.cell(painelM, 0, row, "Entrada " + lado, text_color=color.white, text_size=size.small)
     if ach
         string st = ok ? (not liq ? "APROVADA (regra validada)" : sc >= candNota ? "ALVO LONGE (hipotese, so demo)" : "nota baixa (nao entrar)") : (na(rr) ? "sem alvo (nao entrar)" : "RR 1:" + str.tostring(rr, "#.0") + " < " + str.tostring(minRR, "#.0") + " (nao entrar)")
-        array.push(hBx, box.new(math.max(idx, bar_index - 300), mx, bar_index + 25, mn, border_color=cor, border_width=2, bgcolor=color.new(cor, 75), text="ENTRADA " + lado + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=color.white, text_size=size.small, text_halign=text.align_right))
-        if not na(alvo) and not na(rr)
+        if mostraCand
+            array.push(hBx, box.new(math.max(idx, bar_index - 300), mx, bar_index + 25, mn, border_color=cor, border_width=2, bgcolor=color.new(cor, 75), text="ENTRADA " + lado + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=color.white, text_size=size.small, text_halign=text.align_right))
+        if mostraCand and not na(alvo) and not na(rr)
             f_trace(true, ent, stp, alvo, rr, "ENTRADA " + lado, cor)
         if mostraMtfTab
             table.cell(painelM, 1, row, f_fmt(mn) + "–" + f_fmt(mx) + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=ok and not liq ? color.lime : ok and liq and sc >= candNota ? color.yellow : color.orange, text_size=size.small)
@@ -846,7 +862,7 @@ f_cand_show(bool ach, int d, float mn, float mx, float ent, float stp, float alv
         if mostraMtfTab
             table.cell(painelM, 1, row, "nenhuma zona ao alcance", text_color=color.gray, text_size=size.small)
 
-var table painelD = table.new(posPD, 2, 20, bgcolor=color.new(color.black, 15), border_width=1)
+var table painelD = table.new(posPD, 2, 26, bgcolor=color.new(color.black, 15), border_width=1)
 f_seta(int b) => b == 1 ? "▲" : b == -1 ? "▼" : "–"
 f_sec(int r, string t) =>
     table.cell(painelD, 0, r, t, text_color=color.white, text_size=tamPD, bgcolor=color.new(color.blue, 35))
@@ -925,7 +941,7 @@ if barstate.islast
         f_trace(aV, entV, stpV, alvV, rrV, "VENDA" + (aV and f_conf(-1, mnV, mxV) ? " ★" : "") + (aV and f_lq(-1, mnV, mxV) ? " ◆" : ""), color.red)
         f_trace(aC, entC, stpC, alvC, rrC, "COMPRA" + (aC and f_conf(1, mnC, mxC) ? " ★" : "") + (aC and f_lq(1, mnC, mxC) ? " ◆" : ""), color.green)
 
-    table.clear(painelD, 0, 0, 1, 19)
+    table.clear(painelD, 0, 0, 1, 25)
     if mostraPD2
         int r = 0
         bool aprovAlgum = aV or aC
@@ -959,6 +975,19 @@ if barstate.islast
             int tend = biasF != 0 ? biasF : ultQ
             string vLei = na(rv5) ? "—" : tend == 0 ? "sem tendência definida" : rv5 < volBaixo ? "tendência de " + (tend == 1 ? "alta" : "baixa") + " SEM volume: frágil, pode reverter" : rv5 > volAlto ? "volume confirma a tendência" : "volume normal"
             f_lin(r, "Leitura", vLei, na(rv5) or tend == 0 ? color.gray : rv5 < volBaixo ? color.orange : rv5 > volAlto ? color.lime : color.silver)
+            r += 1
+        if mostraMACD
+            f_sec(r, "MACD (momento)")
+            r += 1
+            bool mAlta = mHist > 0
+            string mTxt = (mAlta ? "positivo" : "negativo") + " · " + (mAlta == mAcel ? "acelerando" : "perdendo força") + (mCruzaUp ? " · cruzou p/ cima" : mCruzaDn ? " · cruzou p/ baixo" : "")
+            f_lin(r, "Estado", mTxt, mAlta == mAcel ? (mAlta ? color.lime : color.red) : color.orange)
+            r += 1
+            int tendM = biasF != 0 ? biasF : ultQ
+            bool fraco = tendM != 0 and ((tendM == 1 and not mAcel) or (tendM == -1 and mAcel))
+            bool semVol = not na(rv5) and rv5 < volBaixo
+            string mLei = tendM == 0 ? "sem tendência definida" : fraco and semVol ? "tendência de " + (tendM == 1 ? "alta" : "baixa") + ": MACD e volume fracos, alto risco de reversão" : fraco ? "tendência de " + (tendM == 1 ? "alta" : "baixa") + ": momento perdendo força" : semVol ? "momento a favor, mas volume baixo" : "momento a favor da tendência"
+            f_lin(r, "Leitura", mLei, tendM == 0 ? color.gray : fraco ? color.orange : color.silver)
             r += 1
         if pdEnt
             f_sec(r, "ZONAS DE ENTRADA")
