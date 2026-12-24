@@ -166,3 +166,20 @@ SMC base, sinal em 08:00-11:30 NY, RR liquido >= 3, M5. Ouro (spread 0,60) por a
 
 Interpretacao mecanica minha (a confirmar com o grupo do usuario). Spreads: XAU 0,60 (medido), BTC 25, US30 3, JP225 10 (suposicoes).
 Controle C0 (sem confluencia): 4546 fechadas, -0,05 R, PF 0,94. E1 (confluencia 50-78,6): 410 fechadas, +0,10 R, PF 1,13, p 0,19, positivos 2/4 (US30 +0,35 em 95; JP225 +0,16 em 92; XAU -0,03 em 77; BTC -0,04 em 146). E2 (61,8-78,6): 259 fechadas, +0,06, 4/4 positivos, amostra insuficiente. E3 (TP fixo 2R): 8434, -0,14. E1 com spread dobrado: -0,08 (US30 ainda +0,34). Confluencia supera o controle em expectativa mas sem significancia estatistica; US30/JP225 sao hipotese para teste pre-registrado separado.
+
+## Confluência multi-timeframe (FVG/OB em M5, M15, H1, H4) com entrada no M1
+
+Regras fixadas antes de rodar (ver cabeçalho de `scripts/mtf-confluencia.mjs`): zona base M5 no 1º toque, viés D1/H4/H1 a favor, nota S = 1 + nº de TFs (M15, H1, H4) com zona ativa, mesma direção e sobreposta; gatilho M1 = fechamento acima da máxima das 5 velas anteriores (espelho na venda) em até 30 velas do toque; stop na extrema M1 desde o toque + 0,1 ATR; TP 3R líquido; posições não se sobrepõem. 4 ativos, M1 de 2024-01 a 2026-12-10 (cerca de 1,3 milhão de velas por ativo), spreads supostos (XAUUSD 0,60, BTCUSD 25, US30 3, JP225 10) e o dobro.
+
+Resultado (1x spread, conjunto dos 4 ativos, todas as horas):
+
+| Variante | Fechadas | Expectativa | PF | Ativos positivos |
+|---|---|---|---|---|
+| C0 (qualquer nota) | 16.294 | −0,13 R | 0,82 | 0/4 |
+| V2 (nota ≥ 2) | 10.309 | −0,15 R | 0,80 | 0/4 |
+| V3 (nota ≥ 3) | 4.442 | −0,16 R | 0,79 | 0/4 |
+| V4 (nota = 4) | 1.202 | −0,20 R | 0,74 | 0/4 |
+
+XAUUSD sozinho: C0 −0,13 (3.596), V4 −0,10 (213). Com o dobro do spread tudo piora (C0 −0,24). Dentro das janelas Tóquio/HK/Londres (descritivo): −0,11 R.
+
+**Conclusão: NÃO adotada.** A amostra é grande, então não é falta de dados: a nota de confluência não melhora, e a expectativa cai de forma monótona quando a nota sobe (−0,12, −0,12, −0,16, −0,20 por nota 1 a 4). Nenhuma variante supera o controle e todas ficam negativas em 4 de 4 ativos. O indicador do TradingView não ganha nota MTF por causa deste teste.
