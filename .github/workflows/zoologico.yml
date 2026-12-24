@@ -1,7 +1,5 @@
 name: Zoologico de estrategias (backtest, regras fixadas antes)
 on:
-  push:
-    branches: ['feat/zoologico']
   workflow_dispatch:
 jobs:
   rodar:

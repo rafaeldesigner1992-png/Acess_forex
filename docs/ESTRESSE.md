@@ -70,3 +70,21 @@ Observacao: "RR minimo 2" com alvo no swing mais proximo NAO e um 2:1: o RR prev
 | H5 H4 com spread 0,60 | 6557 | -0,23 | 0/7 | US$ 1,52 | 20% |
 
 Conclusao: M1 nao bate o M5 no mesmo periodo e RR; o spread e ~25% do stop (contra 13% no M5) e dobrar o spread zera o resultado. A pior sequencia em M1 (RR >= 2) foi ~50 R, cerca de US$ 59 por 0,01 lote: acima de uma banca de US$ 30.
+
+## Zoologico de estrategias classicas (M5, 3 anos, janelas Toquio/HK/Londres)
+
+Regras fixadas antes: entrada a mercado, TP fixo em 2R liquido, 1 operacao por vez, spread 0,30; 8 estrategias => achado so com p < 0,05/8 (Bonferroni) e 2025 e 2026 com >= 100 fechadas, expectativa > 0 e PF >= 1,15. Controle = entradas aleatorias com o mesmo stop e TP.
+
+| Estrategia | Fechadas | Expectativa R | p | Stop medio |
+| --- | --- | --- | --- | --- |
+| Controle aleatorio | 669 | -0,10 | 0,97 | US$ 5,22 |
+| Z1 faixa asiatica na abertura de Londres | 155 | 0,00 | 0,50 | US$ 31,33 |
+| Z2 ORB 30 min Londres | 676 | -0,02 | 0,64 | US$ 10,63 |
+| Z3 ORB 30 min Toquio | 654 | +0,01 | 0,44 | US$ 11,44 |
+| Z4 pullback EMA20 a favor da tendencia | 1496 | -0,03 | 0,82 | US$ 5,37 |
+| Z5 Donchian 48 | 2664 | -0,07 | 0,99 | US$ 5,20 |
+| Z6 Donchian 48 com vies | 1009 | -0,07 | 0,95 | US$ 5,17 |
+| Z7 RSI + Bollinger (reversao) | 357 | -0,13 | 0,96 | US$ 6,48 |
+| Z8 reversao ao VWAP | 3630 | -0,10 | 1,00 | US$ 5,41 |
+
+Nenhuma estrategia classica tem vantagem; o melhor resultado (+0,01 R) e indistinguivel de zero. Com spread 0,60 todas ficam negativas ou nulas. O sistema SMC (+0,03 R, IC -0,17 a +0,24) tambem nao se distingue delas. Os stops de varias (US$ 5 a US$ 31 por onca) nem cabem em banca de US$ 30.
