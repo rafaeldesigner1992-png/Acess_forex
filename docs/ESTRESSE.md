@@ -103,3 +103,91 @@ Regras fixadas antes: sem olhar o futuro (FRED de datas < dia; COT liberado data
 | C2 COT aumento semanal | -3,93 | 0,93 | 47,2% |
 
 Nenhum achado. Os sinais invertidos (R1 e C2) tambem nao sao significativos em teste bilateral (p ~ 0,13) e nao serao tratados como achado: viriam de olhar o resultado depois. Etapa 2 (informativa): o SMC base alinhado ao contexto nao fica claramente melhor que o contra (por exemplo R5: +0,02 R alinhado, +0,01 R contra).
+
+## Modelo SMC "de manual": varredura de liquidez -> MSS -> FVG (lib/smc/modelo.mjs)
+
+Definicao fixada antes (sem olhar o futuro): liquidez = maximas/minimas de swing (k=5) ainda nao tocadas, ou dia anterior e faixa asiatica; varredura = vela rompe o nivel e fecha de volta; MSS = em ate 12 velas, vela de deslocamento (corpo >= 1 ATR) fecha alem do ultimo swing estrutural (k=3); entrada = ordem limite na borda do FVG criado no deslocamento (ou 50%), no premio (venda) ou desconto (compra) da perna, a favor do vies de tempo maior; stop alem do extremo da varredura + 0,1 ATR; alvo = proxima liquidez com RR liquido >= minRR.
+
+Funil em 3 anos de M5: 10.085 varreduras -> 812 com MSS/deslocamento -> 459 com FVG -> 192 em premio/desconto -> 162 com RR >= 2 -> 56 tocadas. Com janelas + vies, restam 8 operacoes (0 vitorias) na rodada 1: amostra insuficiente para qualquer conclusao.
+
+Rodada 2 (afrouxa horario e vies; o nucleo SMC permanece):
+
+| Variante | Fechadas | Acerto | Expectativa R | p (<= 0) |
+| --- | --- | --- | --- | --- |
+| P1 todas as horas, premio/desconto, RR >= 2 | 54 | 13,0% | -0,43 | 0,98 |
+| P2 sem premio/desconto, RR >= 2 | 158 | 18,4% | -0,26 | 0,99 |
+| P3 sem premio/desconto, RR >= 3 | 147 | 15,7% | -0,20 | 0,94 |
+
+Em P2/P3 o acerto (16-18%) fica abaixo do ponto de equilibrio (~29% para RR 2,45) e abaixo do aleatorio com o mesmo RR; nao e um achado (nao foi uma hipotese fixada antes), apenas uma observacao. A sequencia completa do manual aparece ~0,4 vez por semana, por isso nao da para validar no ouro M5 isolado; o proximo passo e testar o mesmo modelo, com regras fixadas antes, em varios ativos (EURUSD, GBPUSD, USDJPY, BTCUSD) para ter amostra.
+
+## Modelo SMC "de manual" em 5 ativos (M5, 2024-01-01 a 2026-12-10, Dukascopy, todas as horas)
+
+Regras fixadas antes: 4 variantes; achado so com >= 300 fechadas, expectativa > 0, PF >= 1,15, p < 0,05/17 e expectativa > 0 em >= 3 dos 5 ativos. Spreads supostos (Exness Standard): XAUUSD 0,30; EURUSD 0,00012; GBPUSD 0,00015; USDJPY 0,015; BTCUSD 25.
+
+| Variante | Fechadas (5 ativos) | Acerto | Expectativa R | PF | Ativos positivos | p (<= 0) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Q1 premio/desconto, RR >= 2 | 353 | 20,4% | -0,25 | 0,66 | 0/5 | 0,9995 |
+| Q2 sem premio/desconto, RR >= 2 | 909 | 22,1% | -0,18 | 0,75 | 0/5 | 1,0 |
+| Q3 sem premio/desconto, RR >= 3 | 761 | 15,8% | -0,14 | 0,81 | 0/5 | 0,99 |
+| Q4 com vies, RR >= 2 | 84 | 26,2% | -0,09 | 0,87 | 1/5 | amostra insuficiente |
+
+Nenhum achado. O resultado e negativo nos 5 ativos e nao muda com spread dobrado (-0,18 vs -0,19 em Q2): a perda e bruta, nao de custo. O acerto fica abaixo do ponto de equilibrio em todos os ativos. Limites: e uma leitura mecanica do SMC (ha muitas variantes discricionarias: order blocks, estrutura interna x externa, kill zones, saidas parciais), e os spreads sao suposicoes.
+
+## Metodo do video BELIKETHEALGO (liquidez H1/H4 + sweep + CHoCH + FVG, sessoes, TP 2R)
+
+Regras fixadas antes (lib/smc/metodo-liquidez.mjs): liquidez = swings H1/H4 (k=3) ainda nao rompidos; sweep = vela M5 rompe e fecha de volta; CHoCH = fechamento alem do ultimo swing M5 (k=3), sem exigir corpo; entrada limite na borda do FVG mais recente nao tocado; stop alem do extremo do sweep (+0,1 ATR); TP fixo 2R liquido; so 08:00-10:00 Londres e 08:00-10:30 Nova York. Aceite: >= 300 fechadas, exp > 0, PF >= 1,15, p < 0,05/4, positivo em >= 3 de 5 ativos. 5 ativos, 3 anos, M5 Dukascopy, spreads supostos.
+
+| Variante | Fechadas | Acerto | Exp. R | PF | Ativos + |
+|---|---|---|---|---|---|
+| B1 replica fiel | 82 | 26,8% | -0,03 | 0,93 | 3/5 |
+| B2 entrada a 50% do FVG | 73 | 28,8% | 0,00 | 1,00 | 2/5 |
+| B3 com vies H1/H4/D1 | 20 | 30,0% | +0,09 | 1,23 | 3/5 |
+| B4 todas as horas | 455 | 24,6% | -0,08 | 0,86 | 1/5 |
+
+Leitura: a replica fiel gera so ~82 operacoes em 5 ativos x 3 anos (~0,1 por dia por ativo), amostra insuficiente (IC de +-0,5 R). Nada a concluir a favor; o unico lote grande (B4) e negativo. EURUSD (ativo do video) B1: 20 operacoes, +0,17 R, sem poder estatistico. Limites: leitura mecanica do metodo; o video nao apresenta backtest.
+
+## Spread real, filtro de noticias e deriva asiatica (XAUUSD)
+
+**Spread (ticks Dukascopy, 18 dias jun-nov/2026, 6,7 mi ticks; e o spread do Dukascopy, nao o da Exness):** mediana 0,65-0,73 US$/oz em Toquio/HK (00-03 UTC), 0,55 em Londres e no resto; NFP: sobe 1 min antes (mediana 0,96), no minuto da divulgacao mediana 1,18 / p90 4,51 / max 14,86. Os testes anteriores assumiam 0,30: o caso realista e o "spread dobrado".
+
+**Filtro de noticias (bloqueio -30/+15 min em NFP/CPI-like por amplitude da vela das 08:30 NY e FOMC; spread 0,60):** as janelas Toquio/HK/Londres terminam antes das 08:30 NY, entao o filtro nao muda nada nelas (0 sinais bloqueados). Resultado com spread 0,60: Toquio/HK/Londres 321 fechadas, +0,01 R (PF 1,01); Nova York 191, +0,24 R (PF 1,32), com filtro 186, +0,24 R; todas as horas 876, +0,02 R. O +0,24 R de Nova York e hipotese a posteriori (1 de 6 variantes, sem validacao fora da amostra): nao e achado.
+
+**Deriva asiatica comprada (custo 0,70):** J1 00-07 UTC liquido +0,04 (p 0,50); J2 Toquio -0,31 (p 0,65); J3 22(ant)-07 UTC bruto +2,91, liquido +2,21 (p 0,036 > 0,0167, nao atende). O resto do dia (07-24) tambem subiu +1,38 bruto: a amostra e de mercado em alta. Swap e spread mais largo das 22-23 UTC nao entram.
+
+## Janela de Nova York (teste pre-registrado) — NAO CONFIRMADA
+
+SMC base, sinal em 08:00-11:30 NY, RR liquido >= 3, M5. Ouro (spread 0,60) por ano: 2024 -0,12 R (41 fechadas), 2025 +0,28 (76), 2026 +0,41 (74); spread 1,20: +0,11 (107). Outros 4 ativos (amostra nova): 537 fechadas, -0,14 R, PF 0,83, p 0,95, 0/4 positivos (BTC -0,25, USDJPY -0,18, GBPUSD -0,07, EURUSD -0,03). Criterios (1) ouro positivo em cada ano: NAO; (2) spread dobrado > 0: SIM; (3) outros ativos: NAO. O +0,24 R era sorte de amostra/regime (2024 negativo), nao um padrao.
+
+## Alvo curto fixo ("consolidacao"): TP liquido de US$ 0,20 a 5 por onca, stop estrutural, Toquio/HK/Londres, spread 0,60
+
+6543 operacoes, 3 anos. Acerto real x acerto de equilibrio (total): P 0,20: 55,4% x 90,8% | 0,30: 54,6% x 87,0% | 0,50: 52,9% x 80,4% | 2: 42,2% x 53,0% | 3: 37,0% x 43,8% | 5: 29,5% x 32,9%. Expectativa por onca: -0,96 / -0,92 / -0,86 / -0,54 / -0,42 / -0,29. Nenhum ano ficou positivo; nenhuma variante atende a regra. Stop estrutural medio: US$ 1,00 (2024), 2,02 (2025), 4,28 (2026) por onca. Alvo curto sobe o acerto mas o acerto exigido sobe mais: o spread (0,60) passa do proprio alvo quando P < 0,60.
+
+## Confluencia SMC + zonas de Elliott (50-78,6% da ultima perna), XAUUSD/BTC/US30/JP225, M5, 3 anos, todas as horas — NAO atende
+
+Interpretacao mecanica minha (a confirmar com o grupo do usuario). Spreads: XAU 0,60 (medido), BTC 25, US30 3, JP225 10 (suposicoes).
+Controle C0 (sem confluencia): 4546 fechadas, -0,05 R, PF 0,94. E1 (confluencia 50-78,6): 410 fechadas, +0,10 R, PF 1,13, p 0,19, positivos 2/4 (US30 +0,35 em 95; JP225 +0,16 em 92; XAU -0,03 em 77; BTC -0,04 em 146). E2 (61,8-78,6): 259 fechadas, +0,06, 4/4 positivos, amostra insuficiente. E3 (TP fixo 2R): 8434, -0,14. E1 com spread dobrado: -0,08 (US30 ainda +0,34). Confluencia supera o controle em expectativa mas sem significancia estatistica; US30/JP225 sao hipotese para teste pre-registrado separado.
+
+## Alvo fixo de US$ 1 e US$ 2 por onca (0,01 lote), stop estrutural, Toquio/HK/Londres, M5, 3 anos - NAO atende
+
+Pre-registrado em scripts/alvo-1-2.mjs. 6543 operacoes (599 dias com operacao). Spreads: 0,20 (medido uma vez no Exness demo), 0,40 (decide), 0,60 (conservador). Expectativa por operacao em US$ (0,01 lote), total:
+- P=1: spread 0,20 -0,44 (acerto 51,9% x 62,5% de equilibrio) | 0,40 -0,59 | 0,60 -0,74.
+- P=2: spread 0,20 -0,21 (acerto 44,6% x 47,5%) | 0,40 -0,37 | 0,60 -0,54.
+Nenhum ano positivo em nenhum spread (melhor: 2025, P=2, spread 0,20: -0,06, PF 0,94). Fator de lucro 0,40 a 0,81. p(<=0) = 1. Stop estrutural medio por onca: 1,00 (2024), 2,02 (2025), 4,28 (2026): o stop cresce com o preco e o acerto exigido sobe junto. Alvo menor piora (P=1 pior que P=2). Regra de adocao no spread 0,40: NAO atende nas duas variantes.
+
+## Alvo US$ 1 e 2 com nota >= 3 (porta da nota 0-6 do indicador) e janela aberta - NAO atende
+
+Pre-registrado em scripts/alvo-nota.mjs. Mesmos 6543 sinais do teste anterior (Toquio/HK/Londres, M5, 3 anos); nota >= 3 mantem 4502 (69%): a nota e correlacionada com o vies exigido pelo motor, entao filtra pouco. Spread 0,40 (decisivo), expectativa por operacao em US$ (0,01 lote):
+- P=1: todas -0,59 | nota >= 3 -0,60 (2024 -0,34, 2025 -0,44, 2026 -1,06; PF 0,46).
+- P=2: todas -0,37 | nota >= 3 -0,37 (PF 0,70).
+Por faixa de nota (P=2): 0-2 -0,37 | 3 -0,36 | 4-6 -0,40. P=1: -0,56 | -0,60 | -0,60. Nota alta NAO melhora; a faixa mais alta e a pior em 2024 (4-6, P=2: -0,40). Spread 0,20: B -0,46 (P=1) e -0,22 (P=2); 0,60: -0,75 e -0,53. p(<=0)=1 em todas. Regra de adocao: NAO atende.
+Limites: a nota aqui usa os detectores H1/H4 do repo e D1 em UTC, nao os do Pine; o resultado vale para o conceito, nao prova que o painel do TradingView tenha o mesmo desempenho.
+
+## Alvo curto com 0,10 lote (US$ 2/3/5 por operacao ganha), spread 0,20 e 0,40, stop estrutural - descritivo, NAO atende
+
+scripts/alvo-curto-010.mjs. 6543 operacoes, Toquio/HK/Londres, M5, 3 anos. Stop estrutural medio US$ 24 por operacao no 0,10 lote (US$ 2,40/onca). Expectativa por operacao em US$ (0,10 lote): spread 0,20: alvo US$ 2 -7,26 (acerto 58,8% x 87,9% necessario) | US$ 3 -6,83 | US$ 5 -5,98. Spread 0,40: -8,38 | -7,98 | -7,24. PF 0,12 a 0,32. Resultado acumulado de 3 anos no spread 0,20: -US$ 47 mil a -US$ 39 mil. Com spread real menor o resultado melhora um pouco, mas o acerto necessario (76 a 88%) e muito maior que o real (56 a 59%). Margem observada no Exness demo: ~US$ 18,2 por 0,01 lote, ou seja ~US$ 182 por 0,10 lote.
+
+## BTCUSD, ultimos 60 dias (25/10 a 24/12/2026), 6 saidas sobre os mesmos sinais do SMC base (RR liquido >= 3) - descritivo
+
+scripts/btc-saidas.mjs. Lote 0,01 BTC (US$ 1 de lucro liquido = US$ 100 de preco + spread). 24h, sem limite de risco. Spread 25 (suposto): 67 sinais, stop medio US$ 1,00, alvo medio US$ 6,77. Total em US$: TP/SL do script +65,12 (PF 2,16, acerto 28%, pior queda 17,84) | sai em 1: -1,76 | sai em 2: +22,65 | sai em 3: +11,13 | trailing 1R: +7,68 | parcial 1,5 + SL na entrada: +21,60. Spread 6,4: 125 sinais; +76,38 | +5,59 | +31,59 | +16,87 | +33,78 | +34,51. Janelas do ouro (12 sinais, spread 25): TP/SL +6,38, demais negativas. Config do ouro sem ajuste (spread 0,65, U=1, risco max US$ 4): 0 sinais, pois o stop do BTC passa de US$ 4.
+Cautela: 60 dias, uma fase de mercado, 67 operacoes (19 ganhas). Em 3 anos o SMC base no BTC deu negativo nos testes anteriores (MTF: 0/4 ativos positivos; Elliott C0 -0,25 R no BTC). Nao e evidencia de vantagem.
+

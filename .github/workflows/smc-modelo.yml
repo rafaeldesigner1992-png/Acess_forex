@@ -1,0 +1,17 @@
+name: Modelo SMC de manual (regras fixadas antes)
+on:
+  workflow_dispatch:
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rodar modelo SMC
+        env:
+          ENABLE_DB: ${{ vars.ENABLE_DB }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/smc-modelo.mjs --rodada2

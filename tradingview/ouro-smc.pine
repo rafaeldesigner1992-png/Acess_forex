@@ -3,7 +3,8 @@
 // Zonas FVG/OB/IFVG/BREAKER persistentes, vies EMA20/50 em D1/H4/H1 (sem olhar o futuro), plano com stop ALEM da zona,
 // RR liquido de spread, limite de risco, janelas Toquio/HK/Londres, liquidez BSL/SSL, BOS/CHoCH e DIRECIONAMENTO
 // (melhor venda e melhor compra, com entrada, stop, TP e liquidez). Use no grafico de 5 minutos. Apoio, nao recomendacao.
-indicator("SMC Pro v6 [Rafael]", shorttitle="SMC v6", overlay=true, max_boxes_count=300, max_lines_count=100, max_labels_count=300, max_bars_back=500)
+// Camadas ainda NAO validadas por teste: Elliott, liquidez do periodo/estrutura, premio/desconto D1 e zonas H4/H1 (so exibicao; filtros desligados por padrao).
+indicator("SMC Rafael", shorttitle="SMC", overlay=true, max_boxes_count=300, max_lines_count=100, max_labels_count=300, max_bars_back=500)
 
 // ===== Parametros =====
 gZ = "Zonas"
@@ -15,21 +16,21 @@ maxIdade  = input.int(300, "Zona some depois de (velas)", minval=20, group=gZ)
 
 gP = "Plano"
 minRR     = input.float(3.0, "RR liquido minimo", step=0.5, group=gP)
-spreadUSD = input.float(0.30, "Spread (em preco: ouro 0.30; BTC ~6.4)", step=0.05, group=gP)
+spreadUSD = input.float(0.65, "Spread (em preco: ouro 0.65 medido na Dukascopy; BTC ~6.4)", step=0.05, group=gP)
 riscoMax  = input.float(4.0, "Risco maximo por operacao (US$ com 0,01 lote, 0 = desligado)", step=0.5, group=gP)
 unidades  = input.float(1.0, "Unidades do ativo em 0,01 lote (ouro 1; BTC 0.01)", step=0.01, group=gP)
 bufferATR = input.float(0.1, "Stop: folga (x ATR)", step=0.05, group=gP)
 swingK    = input.int(3, "Alvo: swing com k velas de cada lado", minval=1, group=gP)
 
 gW = "Janelas (horario local de cada bolsa, seg a sex)"
-usaTok = input.bool(true, "Toquio", group=gW)
+usaTok = input.bool(true, "Janela Tóquio — liberar sinais 09:00–12:00 JST", tooltip="Liga a janela de Tóquio. Sinais só são liberados dentro das janelas ligadas; fora delas o painel mostra 'fora da janela'.", group=gW)
 sTok   = input.string("0900-1200:23456", "Toquio (Asia/Tokyo)", group=gW)
-usaHK  = input.bool(true, "Hong Kong", group=gW)
+usaHK = input.bool(true, "Janela Hong Kong — liberar sinais 09:30–12:30 HKT", tooltip="Liga a janela de Hong Kong. Junto com Tóquio, cobre a abertura asiática.", group=gW)
 sHK    = input.string("0930-1230:23456", "Hong Kong (Asia/Hong_Kong)", group=gW)
-usaLon = input.bool(true, "Londres", group=gW)
+usaLon = input.bool(true, "Janela Londres — liberar sinais 08:00–11:30", tooltip="Liga a janela de Londres, a sessão com mais liquidez do ouro na Europa.", group=gW)
 sLon   = input.string("0800-1130:23456", "Londres (Europe/London)", group=gW)
-usa24h = input.bool(false, "Ativo 24h (BTC): ignorar janelas", group=gW)
-usaNY  = input.bool(false, "Nova York", group=gW)
+usa24h = input.bool(false, "Ativo 24h (BTC) — ignorar as janelas", tooltip="Use só em ativos que negociam o dia todo, como BTC. Desliga o filtro de horário.", group=gW)
+usaNY = input.bool(false, "Janela Nova York — liberar sinais 08:00–11:30", tooltip="Desligada por padrão: o teste dessa janela não confirmou vantagem.", group=gW)
 sNY    = input.string("0800-1130:23456", "Nova York (America/New_York)", group=gW)
 
 gM = "AMD (acumulacao, manipulacao, distribuicao)"
@@ -37,20 +38,69 @@ amdAccN   = input.int(24, "Faixa: velas", minval=6, group=gM)
 amdAccATR = input.float(4.0, "Faixa: amplitude maxima (x ATR)", step=0.5, group=gM)
 amdVarr   = input.float(0.1, "Varrida: perfuracao minima (x ATR)", step=0.05, group=gM)
 amdRet    = input.int(3, "Varrida: velas para voltar", minval=1, group=gM)
-amdVal    = input.int(60, "Validade da faixa (velas)", minval=10, max=150, group=gM)
+amdVal    = input.int(60, "Validade da faixa (velas)", minval=10, maxval=150, group=gM)
 
 gV = "Visual"
-mostraZonas = input.bool(true, "Mostrar zonas", group=gV)
-mostraAMD   = input.bool(true, "Mostrar faixa AMD", group=gV)
-mostraPainel= input.bool(true, "Mostrar painel", group=gV)
+mostraZonas = input.bool(true, "Zonas FVG/OB do M5 — onde o preço costuma reagir", tooltip="Desenha as caixas de FVG (vazio entre velas) e OB (última vela contrária antes de um impulso), mais as invertidas (IFVG e Breaker). São as zonas de entrada do método.", group=gV)
+mostraAMD = input.bool(true, "Faixa AMD — acumulação, manipulação, distribuição", tooltip="Marca a faixa lateral que antecede a varrida de liquidez e a direção provável depois dela.", group=gV)
+focoAmd = input.bool(true, "Modo foco AMD — dentro da faixa AMD, esconde o resto", tooltip="Quando há uma faixa AMD ativa (acumulação, manipulação ou distribuição), esconde Elliott, zonas H4/H1, prêmio e desconto do Diário, zonas FVG/OB do M5, BOS/CHoCH e a caixa de entrada. Ficam só a faixa AMD, a liquidez (BSL/SSL e máxima/mínima do período) e os alvos. Fora da faixa AMD, tudo volta ao normal.", group=gV)
+mostraPainel = input.bool(false, "Painel antigo — estado, vieses, janela, AMD", tooltip="Painel original. O painel de decisão novo já mostra tudo isso; deixe desligado para não poluir.", group=gV)
+
+gE = "Elliott (confluencia SMC + Elliott) - HIPOTESE, NAO validada"
+mostraEll = input.bool(true, "Zona de Elliott — retração 50% a 78,6% da última perna", tooltip="Mostra onde uma correção costuma terminar (onda 2/4). HIPÓTESE do grupo; no teste a confluência com SMC não foi significativa.", group=gE)
+soConf = input.bool(false, "Só liberar sinal com Elliott + SMC", tooltip="Quando ligado, o sinal só sai se a zona SMC sobrepuser a zona de Elliott. Reduz muito os sinais.", group=gE)
+elK       = input.int(5, "Perna: pivo com k velas de cada lado", minval=2, maxval=15, group=gE)
+elMinATR  = input.float(3.0, "Perna minima (x ATR)", step=0.5, group=gE)
+fibLo     = input.float(0.5, "Zona de Elliott: de (fracao da perna)", step=0.05, minval=0.1, maxval=0.9, group=gE)
+fibHi     = input.float(0.786, "Zona de Elliott: ate (fracao da perna)", step=0.01, minval=0.2, maxval=1.0, group=gE)
+mostraEll50 = input.bool(true, "Linha de 50% da perna Elliott — nível de correção mais comum", tooltip="Traça uma linha no nível da fração inicial da zona (50% por padrão) com o preço. Funciona em qualquer tempo gráfico, inclusive M1.", group=gE)
+mostraElEnt = input.bool(true, "Zona de entrada dentro da faixa Elliott — FVG/OB que cruza a faixa", tooltip="Procura a zona FVG/OB ainda não tocada, na mesma direção, que cruza a faixa de Elliott e mais perto do preço. Desenha a parte da zona dentro da faixa com entrada, stop e alvo. HIPÓTESE, não regra validada.", group=gE)
+
+gL = "Liquidez do periodo + estrutura (confluencia) - HIPOTESE, NAO validada"
+mostraRng = input.bool(true, "Liquidez do período — máxima e mínima de N candles", tooltip="Faixas vermelha (máxima) e verde (mínima) onde ficam stops acumulados; o preço costuma ser atraído até elas.", group=gL)
+rngN      = input.int(500, "Periodo (candles) da maxima/minima", minval=50, maxval=5000, group=gL)
+rngEsp    = input.float(0.3, "Espessura da zona de liquidez (x ATR)", step=0.1, minval=0.05, group=gL)
+soLq = input.bool(false, "Só liberar sinal com estrutura a favor", tooltip="Exige que o último BOS/CHoCH seja a favor e a zona esteja em desconto (compra) ou prêmio (venda) do range.", group=gL)
+
+gT = "Multi-timeframe: D1 premio/desconto, H4 e H1 (zonas + tendencia)"
+mostraPDd = input.bool(true, "Prêmio e desconto do Diário — faixas vermelha e verde", tooltip="Divide a faixa dos últimos N dias ao meio: acima de 50% é prêmio (favorece venda), abaixo é desconto (favorece compra).", group=gT)
+pdN       = input.int(20, "Diario: faixa = maxima/minima dos ultimos N dias", minval=3, maxval=250, group=gT)
+mostraH4 = input.bool(true, "Zonas FVG/OB do H4 — zonas de tempo maior", tooltip="Mostra as zonas mais próximas do H4. Zonas maiores costumam segurar o preço com mais força.", group=gT)
+mostraH1 = input.bool(true, "Zonas FVG/OB do H1 — zonas de tempo maior", tooltip="Mesma ideia do H4, no H1.", group=gT)
+nHtf      = input.int(3, "Zonas H4/H1 mostradas (as mais proximas do preco)", minval=1, maxval=8, group=gT)
+candDist  = input.float(6.0, "Zona de entrada candidata: ate (x ATR) do preco", step=0.5, minval=1.0, group=gT)
+candNota  = input.int(3, "Zona de entrada: nota minima (0-6) para aceitar o alvo na liquidez seguinte", minval=0, maxval=6, group=gT)
+soPD = input.bool(false, "Só liberar sinal a favor do prêmio/desconto", tooltip="Compra só em desconto e venda só em prêmio do Diário. Filtro opcional, não validado.", group=gT)
+
+gQ = "Painel de decisao (layout) e volume"
+mostraPD2 = input.bool(true, "Painel de decisão — resumo único com checklist", tooltip="Tabela com estado, checklist, volume, MACD e zonas de entrada. É o painel principal.", group=gQ)
+posPD     = input.string(position.middle_right, "Posicao do painel de decisao", options=[position.top_left, position.top_right, position.middle_left, position.middle_right, position.bottom_left, position.bottom_right, position.bottom_center], group=gQ)
+tamPD     = input.string(size.small, "Tamanho do texto do painel", options=[size.tiny, size.small, size.normal], group=gQ)
+pdChk = input.bool(true, "Painel: checklist — janela, vieses, diário, estrutura", tooltip="Linhas de conferência rápida antes de operar.", group=gQ)
+pdVol = input.bool(true, "Painel: volume e MACD — força do movimento", tooltip="Mostra volume das últimas 5 velas contra a média e o estado do MACD (momento).", group=gQ)
+pdEnt = input.bool(true, "Painel: zonas de entrada — compra e venda", tooltip="Lista a melhor zona de cada lado, com nota, status, entrada, stop e alvo.", group=gQ)
+mostraCand = input.bool(true, "Zonas de entrada no gráfico — caixa, entrada, stop e alvo", tooltip="Desenha no gráfico a melhor zona de compra e de venda, com linhas de entrada, stop e alvo.", group=gQ)
+mostraSinais = input.bool(true, "Marcadores de sinal — ▲ LIBERADO, ★ e ◆", tooltip="Etiquetas no candle em que uma zona é tocada com viés, RR e janela aprovados.", group=gQ)
+mostraMtfTab = input.bool(false, "Tabela antiga H4/H1 — centro inferior", tooltip="Tabela da versão anterior. O painel de decisão já cobre isso.", group=gQ)
+volN      = input.int(20, "Volume: media de N velas", minval=5, maxval=200, group=gQ)
+volBaixo  = input.float(0.7, "Volume BAIXO se as ultimas 5 velas < x da media", step=0.05, minval=0.1, group=gQ)
+volAlto   = input.float(1.3, "Volume ALTO se as ultimas 5 velas > x da media", step=0.05, minval=0.5, group=gQ)
+
+gX = "MACD (momento do preço)"
+mostraMACD = input.bool(true, "MACD no painel — força e direção do movimento", tooltip="O MACD mede MOMENTO do preço (diferença entre médias), não volume. Mostra se o movimento está acelerando ou perdendo força. Junto com o volume, ajuda a ver tendência cansada.", group=gX)
+mostraMacdMarca = input.bool(false, "Marcar cruzamentos do MACD no gráfico", tooltip="Triângulos pequenos no rodapé do gráfico quando a linha MACD cruza a linha de sinal.", group=gX)
+macdF = input.int(12, "MACD: média rápida", minval=2, tooltip="Padrão do mercado: 12.", group=gX)
+macdS = input.int(26, "MACD: média lenta", minval=3, tooltip="Padrão do mercado: 26.", group=gX)
+macdG = input.int(9, "MACD: linha de sinal", minval=2, tooltip="Padrão do mercado: 9.", group=gX)
 
 gD = "Direcionamento, liquidez e estrutura"
-mostraDirec = input.bool(true, "Direcionamento (melhor venda e melhor compra)", group=gD)
+mostraDirec = input.bool(false, "Tabela antiga de direcionamento", tooltip="Tabela da versão anterior com melhor compra e venda. Desligada por padrão.", group=gD)
 maxDistATR  = input.float(15.0, "Zona ao alcance: ate (x ATR) do preco", step=1.0, group=gD)
-mostraLiq   = input.bool(true, "Liquidez BSL/SSL (nao varrida)", group=gD)
+mostraLiq = input.bool(true, "Liquidez BSL/SSL — topos e fundos ainda não varridos", tooltip="Linhas com os pontos onde há stops acumulados (BSL acima, SSL abaixo), usados como alvo.", group=gD)
 liqN        = input.int(3, "Niveis de liquidez de cada lado", minval=1, maxval=5, group=gD)
-mostraPD    = input.bool(true, "Equilibrio D1 (50% da faixa de ontem)", group=gD)
-mostraEstr  = input.bool(true, "BOS / CHoCH", group=gD)
+mostraPD = input.bool(true, "Equilíbrio D1 — 50% da faixa de ontem", tooltip="Linha cinza no meio da faixa de ontem; separa prêmio de desconto no curto prazo.", group=gD)
+mostraEstr = input.bool(true, "BOS / CHoCH — quebras de estrutura", tooltip="BOS é a quebra a favor da tendência (continuação). CHoCH é a quebra contra (possível virada).", group=gD)
+posD        = input.string(position.middle_left, "Posicao da tabela de direcionamento", options=[position.top_left, position.middle_left, position.bottom_left, position.middle_right, position.bottom_right], group=gD)
 estrK       = input.int(10, "BOS/CHoCH: pivo com k velas de cada lado", minval=3, maxval=30, group=gD)
 
 // ===== ATR (media simples do TR, como no sistema) =====
@@ -67,6 +117,21 @@ b1  = request.security(syminfo.tickerid, "60",  f_bias()[1], lookahead=barmerge.
 nAlta  = (bD == 1 ? 1 : 0) + (b4 == 1 ? 1 : 0) + (b1 == 1 ? 1 : 0)
 nBaixa = (bD == -1 ? 1 : 0) + (b4 == -1 ? 1 : 0) + (b1 == -1 ? 1 : 0)
 biasF = nAlta >= 2 and nBaixa == 0 ? 1 : nBaixa >= 2 and nAlta == 0 ? -1 : 0
+
+// Zonas FVG/OB de um timeframe maior, so com velas FECHADAS (usa [1], [2], [3] da barra do TF maior). OB simplificado: ultima vela contraria + deslocamento.
+f_htf() =>
+    float a1 = ta.atr(atrN)[1]
+    bool fu = low[1] > high[3] and (low[1] - high[3]) >= minGapATR * a1
+    bool fd = high[1] < low[3] and (low[3] - high[1]) >= minGapATR * a1
+    bool disp = math.abs(close[1] - open[1]) >= dispATR * a1
+    bool ou = disp and close[1] > open[1] and close[2] < open[2] and close[1] > high[2]
+    bool od = disp and close[1] < open[1] and close[2] > open[2] and close[1] < low[2]
+    [time[1], fu ? high[3] : na, fu ? low[1] : na, fd ? high[1] : na, fd ? low[3] : na, ou ? low[2] : na, ou ? high[2] : na, od ? low[2] : na, od ? high[2] : na]
+
+[t4, f4uMn, f4uMx, f4dMn, f4dMx, o4uMn, o4uMx, o4dMn, o4dMx] = request.security(syminfo.tickerid, "240", f_htf(), lookahead=barmerge.lookahead_on)
+[t1, f1uMn, f1uMx, f1dMn, f1dMx, o1uMn, o1uMx, o1dMn, o1dMx] = request.security(syminfo.tickerid, "60", f_htf(), lookahead=barmerge.lookahead_on)
+dRH = request.security(syminfo.tickerid, "D", ta.highest(high, pdN)[1], lookahead=barmerge.lookahead_on)
+dRL = request.security(syminfo.tickerid, "D", ta.lowest(low, pdN)[1], lookahead=barmerge.lookahead_on)
 
 // ===== Janelas =====
 f_in(bool usa, string sess, string tz) => usa and not na(time(timeframe.period, sess, tz))
@@ -89,6 +154,8 @@ var box[]   zBox = array.new_box()
 var int[]   obUsados = array.new_int()
 var float[] swH = array.new_float()
 var float[] swL = array.new_float()
+var label[] estrLb = array.new_label()
+var bool focoG = false
 var line lnE = na
 var line lnS = na
 var line lnT = na
@@ -96,14 +163,60 @@ var float[] liqH = array.new_float()
 var float[] liqL = array.new_float()
 var float lastPH = na
 var float lastPL = na
+var float zA = na
+var float zB = na
+var int zAt = 0
+var int zBt = 0
+var int zAi = na
+var int zBi = na
+var bool elOk = false
+var int elDir = 0
+var float elLo = na
+var float elHi = na
+var box elBoxEnt = na
+var line elL50 = na
+var label elLb50 = na
+var label elLbEnt = na
+var box elBox = na
+var line elLeg = na
+var float rngHi = na
+var float rngLo = na
+var float rngMid = na
+var int ultQ = 0
+var bool ultChoch = false
+var int ultQBar = na
+var box rngBH = na
+var box rngBL = na
+var line rngLM = na
+var label rngLbH = na
+var label rngLbL = na
+var float[] h4Mn = array.new_float()
+var float[] h4Mx = array.new_float()
+var int[]   h4D = array.new_int()
+var int[]   h4Tp = array.new_int()
+var float[] h1Mn = array.new_float()
+var float[] h1Mx = array.new_float()
+var int[]   h1D = array.new_int()
+var int[]   h1Tp = array.new_int()
+var int lastT4 = 0
+var int lastT1 = 0
+var float dPos = na
+var box[] hBx = array.new_box()
+var box pdBP = na
+var box pdBD = na
+var line pdLM = na
+var label pdLbP = na
+var label pdLbD = na
 var bool phOk = false
 var bool plOk = false
+var float lastArmV = na
+var float lastArmC = na
 
 // remove da lista os niveis de liquidez ja varridos pelo preco
 f_sweep(float[] arr, bool acima) =>
     int sz = array.size(arr)
     if sz > 0
-        for i = sz - 1 to 0 by -1
+        for i = sz - 1 to 0
             float p = array.get(arr, i)
             if acima ? high > p : low < p
                 array.remove(arr, i)
@@ -185,6 +298,65 @@ f_plan(int d, float mn, float mx) =>
     bool ok = not na(rr) and rr >= minRR and (riscoMax <= 0 or (risco + spreadUSD) * unidades <= riscoMax)
     [ent, stp, alvo, rr, ok]
 
+// Premio/desconto do Diario: compra so faz sentido em desconto (abaixo de 50% da faixa), venda em premio
+f_pd(int d) => not na(dPos) and (d == 1 ? dPos < 0.5 : dPos > 0.5)
+
+f_addH(float[] mn, float[] mx, int[] dr, int[] tp, float a, float b, int d, int t) =>
+    if not na(a) and not na(b)
+        array.push(mn, a)
+        array.push(mx, b)
+        array.push(dr, d)
+        array.push(tp, t)
+        if array.size(mn) > 40
+            array.shift(mn)
+            array.shift(mx)
+            array.shift(dr)
+            array.shift(tp)
+
+f_cleanH(float[] mn, float[] mx, int[] dr, int[] tp, float c) =>
+    int n = array.size(mn)
+    if n > 0
+        for i = n - 1 to 0
+            bool quebrou = array.get(dr, i) == 1 ? c < array.get(mn, i) : c > array.get(mx, i)
+            if quebrou
+                array.remove(mn, i)
+                array.remove(mx, i)
+                array.remove(dr, i)
+                array.remove(tp, i)
+
+f_cnt(int[] dr, int[] tp, int t, int d) =>
+    int r = 0
+    int n = array.size(dr)
+    if n > 0
+        for i = 0 to n - 1
+            if array.get(tp, i) == t and array.get(dr, i) == d
+                r += 1
+    r
+
+f_draw_htf(float[] mn, float[] mx, int[] dr, int[] tp, string nome, color cor, int nMax) =>
+    int n = array.size(mn)
+    if n > 0
+        bool[] usado = array.new_bool(n, false)
+        for q = 1 to nMax
+            int best = -1
+            float bd = 1.0e10
+            for i = 0 to n - 1
+                if not array.get(usado, i)
+                    float dd = math.abs(close - (array.get(mn, i) + array.get(mx, i)) / 2)
+                    if dd < bd
+                        bd := dd
+                        best := i
+            if best >= 0
+                array.set(usado, best, true)
+                string txt = nome + " " + (array.get(tp, best) == 0 ? "FVG" : "OB") + (array.get(dr, best) == 1 ? " ▲" : " ▼")
+                array.push(hBx, box.new(math.max(bar_index - 150, 0), array.get(mx, best), bar_index + 25, array.get(mn, best), border_color=color.new(cor, 10), bgcolor=color.new(cor, 85), border_style=line.style_dashed, text=txt, text_color=cor, text_size=size.small, text_halign=text.align_right))
+
+// Confluencia de estrutura: ultimo BOS/CHoCH na direcao d E zona em desconto (compra, abaixo de 50% do range) ou premio (venda, acima)
+f_lq(int d, float mn, float mx) => ultQ == d and not na(rngMid) and (d == 1 ? (mn + mx) / 2 < rngMid : (mn + mx) / 2 > rngMid)
+
+// Confluencia: a zona SMC (mn..mx) sobrepoe a zona de Elliott ativa, na mesma direcao
+f_conf(int d, float mn, float mx) => elOk and elDir == d and mn <= elHi and mx >= elLo
+
 // Melhor zona de um lado: ainda nao tocada, plano aprovado, ao alcance do preco; vence o maior RR (empate: a mais proxima)
 f_best(int d) =>
     bool achou = false
@@ -197,6 +369,8 @@ f_best(int d) =>
     float bRisco = na
     float bDist = na
     int bTipo = 0
+    string rej = ""
+    float rejRR = na
     float atr = nz(atrS)
     int n = array.size(zMin)
     if n > 0
@@ -207,7 +381,7 @@ f_best(int d) =>
                 float dist = d == 1 ? close - mx : mn - close
                 if dist >= 0 and dist <= maxDistATR * atr
                     [ent, stp, alvo, rr, ok] = f_plan(d, mn, mx)
-                    if ok and (not achou or rr > bRR or (rr == bRR and dist < bDist))
+                    if ok and (not soConf or f_conf(d, mn, mx)) and (not soLq or f_lq(d, mn, mx)) and (not soPD or f_pd(d)) and (not achou or rr > bRR or (rr == bRR and dist < bDist))
                         achou := true
                         bMn := mn
                         bMx := mx
@@ -218,7 +392,83 @@ f_best(int d) =>
                         bRisco := (math.abs(ent - stp) + spreadUSD) * unidades
                         bDist := dist
                         bTipo := array.get(zTipo, i)
-    [achou, bMn, bMx, bEnt, bStp, bAlvo, bRR, bRisco, bDist, bTipo]
+                    else if not ok and (rej == "" or (not na(rr) and (na(rejRR) or rr > rejRR)))
+                        rejRR := rr
+                        float rsk = (math.abs(ent - stp) + spreadUSD) * unidades
+                        string zt0 = str.tostring(mn, format.mintick) + "–" + str.tostring(mx, format.mintick)
+                        rej := na(alvo) ? zt0 + ": sem swing de alvo" : rr < minRR ? zt0 + ": RR " + str.tostring(rr, "#.0") + " (< " + str.tostring(minRR, "#.0") + ")" : zt0 + ": risco US$ " + str.tostring(rsk, "#.0") + " (> " + str.tostring(riscoMax, "#.0") + ")"
+    [achou, bMn, bMx, bEnt, bStp, bAlvo, bRR, bRisco, bDist, bTipo, rej]
+
+// ===== ZONA DE ENTRADA (candidata): melhor zona de cada lado por NOTA de confluencia (0 a 6), aprovada ou nao pelo RR =====
+// Nota: +1 premio/desconto D1 a favor | +1 vies H4 | +1 vies H1 | +1 sobrepoe zona H4/H1 | +1 Elliott | +1 ultimo BOS/CHoCH a favor.
+f_ov(float[] mn, float[] mx, int[] dr, int d, float a, float b) =>
+    bool r = false
+    int n = array.size(mn)
+    if n > 0
+        for i = 0 to n - 1
+            if array.get(dr, i) == d and array.get(mn, i) <= b and array.get(mx, i) >= a
+                r := true
+    r
+
+f_cand(int d) =>
+    bool achou = false
+    float bMn = na
+    float bMx = na
+    float bEnt = na
+    float bStp = na
+    float bAlvo = na
+    float bRR = na
+    int bSc = -1
+    float bDist = na
+    bool bOk = false
+    int bIdx = 0
+    bool bLiq = false
+    float atr = nz(atrS)
+    int n = array.size(zMin)
+    if n > 0
+        for i = 0 to n - 1
+            if array.get(zDir, i) == d and not array.get(zTouch, i)
+                float mn = array.get(zMin, i)
+                float mx = array.get(zMax, i)
+                float dist = d == 1 ? close - mx : mn - close
+                if dist >= 0 and dist <= candDist * atr
+                    [ent, stp, alvo, rr, ok] = f_plan(d, mn, mx)
+                    bool liq = false
+                    if not ok
+                        // alvo mais proximo que ja paga o RR minimo (liquidez seguinte), em vez do swing colado
+                        float risco0 = math.abs(ent - stp)
+                        float gmin = minRR * (risco0 + spreadUSD) + spreadUSD
+                        float alvo2 = na
+                        if d == 1 and array.size(swH) > 0
+                            for k = 0 to array.size(swH) - 1
+                                float pk = array.get(swH, k)
+                                if pk >= ent + gmin and (na(alvo2) or pk < alvo2)
+                                    alvo2 := pk
+                        else if d == -1 and array.size(swL) > 0
+                            for k = 0 to array.size(swL) - 1
+                                float pk = array.get(swL, k)
+                                if pk <= ent - gmin and (na(alvo2) or pk > alvo2)
+                                    alvo2 := pk
+                        if not na(alvo2) and (riscoMax <= 0 or (risco0 + spreadUSD) * unidades <= riscoMax)
+                            alvo := alvo2
+                            rr := (math.abs(alvo2 - ent) - spreadUSD) / (risco0 + spreadUSD)
+                            ok := true
+                            liq := true
+                    int sc = (f_pd(d) ? 1 : 0) + (b4 == d ? 1 : 0) + (b1 == d ? 1 : 0) + ((f_ov(h4Mn, h4Mx, h4D, d, mn, mx) or f_ov(h1Mn, h1Mx, h1D, d, mn, mx)) ? 1 : 0) + (f_conf(d, mn, mx) ? 1 : 0) + (ultQ == d ? 1 : 0)
+                    if sc > bSc or (sc == bSc and dist < bDist)
+                        achou := true
+                        bMn := mn
+                        bMx := mx
+                        bEnt := ent
+                        bStp := stp
+                        bAlvo := alvo
+                        bRR := rr
+                        bSc := sc
+                        bDist := dist
+                        bOk := ok
+                        bIdx := array.get(zIdx, i)
+                        bLiq := liq
+    [achou, bMn, bMx, bEnt, bStp, bAlvo, bRR, bSc, bDist, bOk, bIdx, bLiq]
 
 // ===== AMD (porta de lib/smc/amd.mjs; so calculado na ultima barra) =====
 f_amd() =>
@@ -255,13 +505,13 @@ f_amd() =>
             int vOff = -1
             int vDir = 0
             bool rompeu = false
-            for off = e - 1 to 0 by -1
+            for off = e - 1 to 0
                 bool baixou = low[off] < mnE - amdVarr * a
                 bool subiu = high[off] > mxE + amdVarr * a
                 if baixou or subiu
                     int dd = baixou and subiu ? (close[off] >= mid ? 1 : -1) : baixou ? 1 : -1
                     bool voltou = false
-                    for jo = off to math.max(0, off - amdRet) by -1
+                    for jo = off to math.max(0, off - amdRet)
                         if close[jo] >= mnE and close[jo] <= mxE
                             voltou := true
                             break
@@ -280,7 +530,7 @@ f_amd() =>
                 else
                     dir := vDir
                     bool dist = false
-                    for o2 = vOff to 0 by -1
+                    for o2 = vOff to 0
                         if (vDir == 1 and close[o2] > mid) or (vDir == -1 and close[o2] < mid)
                             dist := true
                             break
@@ -289,13 +539,47 @@ f_amd() =>
 
 // ===== Processamento a cada barra FECHADA =====
 bool sigNow = false
+bool sigConf = false
+bool sigLq = false
 int sigDir = 0
 float sigRR = na
 
 ph = ta.pivothigh(high, swingK, swingK)
 pl = ta.pivotlow(low, swingK, swingK)
+phE = ta.pivothigh(high, elK, elK)
+plE = ta.pivotlow(low, elK, elK)
 ph2 = ta.pivothigh(high, estrK, estrK)
 pl2 = ta.pivotlow(low, estrK, estrK)
+
+rngHi := ta.highest(high, rngN)
+rngLo := ta.lowest(low, rngN)
+rngMid := (rngHi + rngLo) / 2
+float vMa = ta.sma(volume, volN)
+[mLine, mSig, mHist] = ta.macd(close, macdF, macdS, macdG)
+bool mAcel = mHist > nz(mHist[1])
+bool mCruzaUp = ta.crossover(mLine, mSig)
+bool mCruzaDn = ta.crossunder(mLine, mSig)
+plotshape(mostraMacdMarca and mCruzaUp, "MACD cruza para cima", shape.triangleup, location.bottom, color.new(color.teal, 0), size=size.tiny)
+plotshape(mostraMacdMarca and mCruzaDn, "MACD cruza para baixo", shape.triangledown, location.bottom, color.new(color.maroon, 0), size=size.tiny)
+float vMa5 = ta.sma(volume, 5)
+float rv5 = vMa > 0 ? vMa5 / vMa : na
+dPos := na(dRH) or na(dRL) or dRH <= dRL ? na : (close - dRL) / (dRH - dRL)
+
+if barstate.isconfirmed
+    if not na(t4) and t4 != lastT4
+        lastT4 := t4
+        f_addH(h4Mn, h4Mx, h4D, h4Tp, f4uMn, f4uMx, 1, 0)
+        f_addH(h4Mn, h4Mx, h4D, h4Tp, f4dMn, f4dMx, -1, 0)
+        f_addH(h4Mn, h4Mx, h4D, h4Tp, o4uMn, o4uMx, 1, 1)
+        f_addH(h4Mn, h4Mx, h4D, h4Tp, o4dMn, o4dMx, -1, 1)
+    if not na(t1) and t1 != lastT1
+        lastT1 := t1
+        f_addH(h1Mn, h1Mx, h1D, h1Tp, f1uMn, f1uMx, 1, 0)
+        f_addH(h1Mn, h1Mx, h1D, h1Tp, f1dMn, f1dMx, -1, 0)
+        f_addH(h1Mn, h1Mx, h1D, h1Tp, o1uMn, o1uMx, 1, 1)
+        f_addH(h1Mn, h1Mx, h1D, h1Tp, o1dMn, o1dMx, -1, 1)
+    f_cleanH(h4Mn, h4Mx, h4D, h4Tp, close)
+    f_cleanH(h1Mn, h1Mx, h1D, h1Tp, close)
 
 // equilibrio D1: 50% da faixa de ontem (so dados fechados)
 dHi  = request.security(syminfo.tickerid, "D", high[1], lookahead=barmerge.lookahead_on)
@@ -312,6 +596,46 @@ if barstate.isconfirmed
         array.push(swL, pl)
         if array.size(swL) > 300
             array.shift(swL)
+
+    // perna impulsiva (zigzag de pivos confirmados) e zona de Elliott = 50-78,6% da perna
+    if not na(phE)
+        if zBt == 1
+            if phE > zB
+                zB := phE
+                zBi := bar_index - elK
+        else
+            zA := zB
+            zAt := zBt
+            zAi := zBi
+            zB := phE
+            zBt := 1
+            zBi := bar_index - elK
+    if not na(plE)
+        if zBt == -1
+            if plE < zB
+                zB := plE
+                zBi := bar_index - elK
+        else
+            zA := zB
+            zAt := zBt
+            zAi := zBi
+            zB := plE
+            zBt := -1
+            zBi := bar_index - elK
+    elOk := false
+    float pernaE = na(zA) ? 0.0 : math.abs(zB - zA)
+    float atrE = nz(atrS)
+    if atrE > 0 and pernaE >= elMinATR * atrE
+        if zAt == -1 and zBt == 1 and close > zA
+            elOk := true
+            elDir := 1
+            elLo := zB - fibHi * pernaE
+            elHi := zB - fibLo * pernaE
+        else if zAt == 1 and zBt == -1 and close < zA
+            elOk := true
+            elDir := -1
+            elLo := zB + fibLo * pernaE
+            elHi := zB + fibHi * pernaE
 
     // liquidez nao varrida (BSL acima, SSL abaixo)
     f_sweep(liqH, true)
@@ -334,15 +658,25 @@ if barstate.isconfirmed
         plOk := true
     if mostraEstr and phOk and close > lastPH
         phOk := false
-        label.new(bar_index, high, biasF == 1 ? "BOS ▲" : biasF == -1 ? "CHoCH ▲" : "Quebra ▲", style=label.style_label_down, color=biasF == 1 ? color.new(color.blue, 10) : color.new(color.orange, 10), textcolor=color.white, size=size.tiny)
+        ultQ := 1
+        ultChoch := biasF == -1
+        ultQBar := bar_index
+        array.push(estrLb, label.new(bar_index, high, biasF == 1 ? "BOS ▲" : biasF == -1 ? "CHoCH ▲" : "Quebra ▲", style=label.style_label_down, color=biasF == 1 ? color.new(color.blue, 10) : color.new(color.orange, 10), textcolor=color.white, size=size.tiny))
+        if array.size(estrLb) > 100
+            array.shift(estrLb)
     if mostraEstr and plOk and close < lastPL
         plOk := false
-        label.new(bar_index, low, biasF == -1 ? "BOS ▼" : biasF == 1 ? "CHoCH ▼" : "Quebra ▼", style=label.style_label_up, color=biasF == -1 ? color.new(color.blue, 10) : color.new(color.orange, 10), textcolor=color.white, size=size.tiny)
+        ultQ := -1
+        ultChoch := biasF == 1
+        ultQBar := bar_index
+        array.push(estrLb, label.new(bar_index, low, biasF == -1 ? "BOS ▼" : biasF == 1 ? "CHoCH ▼" : "Quebra ▼", style=label.style_label_up, color=biasF == -1 ? color.new(color.blue, 10) : color.new(color.orange, 10), textcolor=color.white, size=size.tiny))
+        if array.size(estrLb) > 100
+            array.shift(estrLb)
 
     // 1) evoluir zonas existentes (so a partir da vela seguinte a criacao)
     int n = array.size(zMin)
     if n > 0
-        for i = n - 1 to 0 by -1
+        for i = n - 1 to 0
             if array.get(zIdx, i) < bar_index
                 float mn = array.get(zMin, i)
                 float mx = array.get(zMax, i)
@@ -355,8 +689,10 @@ if barstate.isconfirmed
                     array.set(zTouch, i, true)
                     if not quebrou
                         [ent, stp, alvo, rr, ok] = f_plan(d, mn, mx)
-                        if ok and d == biasF
+                        if ok and d == biasF and (not soConf or f_conf(d, mn, mx)) and (not soLq or f_lq(d, mn, mx)) and (not soPD or f_pd(d))
                             sigNow := true
+                            sigConf := f_conf(d, mn, mx)
+                            sigLq := f_lq(d, mn, mx)
                             sigDir := d
                             sigRR := rr
                             line.delete(lnE)
@@ -402,27 +738,54 @@ if barstate.isconfirmed
                         f_add(low[j], high[j], alta ? 1 : -1, 1)
                     break
 
+// ===== ALERTA DE ARMADA: zona aprovada, a favor do vies, janela aberta => "ponha a ordem limite" (nunca "entre agora") =====
+// No backtest, entrar a mercado depois do toque perde; a mediana de aviso antes do toque e ~10 min. Por isso o alerta e de ARMADA.
+if barstate.isconfirmed and barstate.isrealtime and emJanela
+    [aV0, mnV0, mxV0, entV0, stpV0, alvV0, rrV0, rskV0, dsV0, tpV0, rejV0] = f_best(-1)
+    [aC0, mnC0, mxC0, entC0, stpC0, alvC0, rrC0, rskC0, dsC0, tpC0, rejC0] = f_best(1)
+    bool armV = aV0 and biasF == -1
+    bool armC = aC0 and biasF == 1
+    if armV and (na(lastArmV) or entV0 != lastArmV)
+        alert("VENDA ARMADA" + (f_conf(-1, mnV0, mxV0) ? " ★CONFLUENCIA Elliott" : "") + (f_lq(-1, mnV0, mxV0) ? " ◆ESTRUTURA" : "") + " (ouro): ordem LIMITE de venda em " + str.tostring(entV0, format.mintick) + " | STOP " + str.tostring(stpV0, format.mintick) + " | TP " + str.tostring(alvV0, format.mintick) + " | RR 1:" + str.tostring(rrV0, "#.0") + " | risco ~US$ " + str.tostring(rskV0, "#.00") + " (0,01 lote). Cancele se um candle M5 fechar acima do stop.", alert.freq_once_per_bar_close)
+    if armC and (na(lastArmC) or entC0 != lastArmC)
+        alert("COMPRA ARMADA" + (f_conf(1, mnC0, mxC0) ? " ★CONFLUENCIA Elliott" : "") + (f_lq(1, mnC0, mxC0) ? " ◆ESTRUTURA" : "") + " (ouro): ordem LIMITE de compra em " + str.tostring(entC0, format.mintick) + " | STOP " + str.tostring(stpC0, format.mintick) + " | TP " + str.tostring(alvC0, format.mintick) + " | RR 1:" + str.tostring(rrC0, "#.0") + " | risco ~US$ " + str.tostring(rskC0, "#.00") + " (0,01 lote). Cancele se um candle M5 fechar abaixo do stop.", alert.freq_once_per_bar_close)
+    lastArmV := armV ? entV0 : na
+    lastArmC := armC ? entC0 : na
+
 // ===== Sinais =====
-plotshape(sigNow and sigDir == 1 and emJanela, "Compra liberada", shape.labelup, location.belowbar, color.new(color.green, 0), text="▲ LIBERADO", textcolor=color.white, size=size.small)
-plotshape(sigNow and sigDir == 1 and not emJanela, "Compra fora da janela", shape.labelup, location.belowbar, color.new(color.gray, 20), text="▲ fora da janela", textcolor=color.white, size=size.small)
-plotshape(sigNow and sigDir == -1 and emJanela, "Venda liberada", shape.labeldown, location.abovebar, color.new(color.red, 0), text="▼ LIBERADO", textcolor=color.white, size=size.small)
-plotshape(sigNow and sigDir == -1 and not emJanela, "Venda fora da janela", shape.labeldown, location.abovebar, color.new(color.gray, 20), text="▼ fora da janela", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigDir == 1 and emJanela, "Compra liberada", shape.labelup, location.belowbar, color.new(color.green, 0), text="▲ LIBERADO", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigDir == 1 and not emJanela, "Compra fora da janela", shape.labelup, location.belowbar, color.new(color.gray, 20), text="▲ fora da janela", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigDir == -1 and emJanela, "Venda liberada", shape.labeldown, location.abovebar, color.new(color.red, 0), text="▼ LIBERADO", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigDir == -1 and not emJanela, "Venda fora da janela", shape.labeldown, location.abovebar, color.new(color.gray, 20), text="▼ fora da janela", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigConf and sigDir == 1 and emJanela, "Compra com confluencia Elliott", shape.labelup, location.belowbar, color.new(color.orange, 0), text="★ CONFLUENCIA", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigConf and sigDir == -1 and emJanela, "Venda com confluencia Elliott", shape.labeldown, location.abovebar, color.new(color.orange, 0), text="★ CONFLUENCIA", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigLq and sigDir == 1 and emJanela, "Compra com estrutura", shape.labelup, location.belowbar, color.new(color.blue, 0), text="◆ ESTRUTURA", textcolor=color.white, size=size.small)
+plotshape(mostraSinais and sigNow and sigLq and sigDir == -1 and emJanela, "Venda com estrutura", shape.labeldown, location.abovebar, color.new(color.blue, 0), text="◆ ESTRUTURA", textcolor=color.white, size=size.small)
+alertcondition(sigNow and sigLq and emJanela, "SMC: confluencia de estrutura e liquidez", "Zona SMC tocada a favor do ultimo BOS/CHoCH, em desconto/premio do range, janela aberta.")
+alertcondition(sigNow and sigConf and emJanela, "SMC + Elliott: CONFLUENCIA", "Zona SMC tocada dentro da zona de Elliott (50-78,6% da perna), a favor do vies, janela aberta.")
 alertcondition(sigNow and emJanela, "Ouro SMC: LIBERADO", "Sinal liberado no ouro: zona tocada, viés alinhado, RR aprovado, dentro da janela.")
 
 // ===== Faixa AMD e painel (so na ultima barra) =====
-var table painel = table.new(position.top_right, 2, 8, bgcolor=color.new(color.black, 20), border_width=1)
+var table painelM = table.new(position.bottom_center, 2, 5, bgcolor=color.new(color.black, 20), border_width=1)
+var table painel = table.new(position.top_right, 2, 10, bgcolor=color.new(color.black, 20), border_width=1)
 var box amdBox = na
 var label amdLbl = na
+var string amdFaseG = "nenhum"
+var int amdDirG = 0
 f_txt(int b) => b == 1 ? "Alta" : b == -1 ? "Baixa" : "Neutro"
 f_corb(int b) => b == 1 ? color.lime : b == -1 ? color.red : color.gray
 
 if barstate.islast
     [fase, dAmd, aLo, aHi] = f_amd()
+    amdFaseG := fase
+    focoG := focoAmd and fase != "nenhum"
+    amdDirG := dAmd
+    string faseNome = fase == "A" ? "Acumulação" : fase == "M" ? "Manipulação" : fase == "D" ? "Distribuição" : fase
     box.delete(amdBox)
     label.delete(amdLbl)
     if mostraAMD and fase != "nenhum"
         amdBox := box.new(math.max(0, bar_index - amdAccN - 30), aHi, bar_index, aLo, border_color=color.new(color.aqua, 20), bgcolor=color.new(color.aqua, 90), border_style=line.style_dashed)
-        amdLbl := label.new(bar_index, aHi, "AMD: " + fase + (dAmd == 1 ? " alta" : dAmd == -1 ? " baixa" : ""), style=label.style_label_down, color=color.new(color.aqua, 20), textcolor=color.black, size=size.small)
+        amdLbl := label.new(bar_index, aHi, "AMD: " + faseNome + (dAmd == 1 ? " alta" : dAmd == -1 ? " baixa" : ""), style=label.style_label_down, color=color.new(color.aqua, 20), textcolor=color.black, size=size.small)
 
     int armadas = 0
     int nz2 = array.size(zMin)
@@ -449,25 +812,35 @@ if barstate.islast
         table.cell(painel, 0, 5, "Janela", text_color=color.white, text_size=size.small)
         table.cell(painel, 1, 5, (wTok ? "Tóquio " : "") + (wHK ? "HK " : "") + (wLon ? "Londres " : "") + (wNY ? "NY" : "") + (emJanela ? "" : "fechada"), text_color=color.white, text_size=size.small)
         table.cell(painel, 0, 6, "AMD", text_color=color.white, text_size=size.small)
-        table.cell(painel, 1, 6, fase + (dAmd == 1 ? " alta" : dAmd == -1 ? " baixa" : ""), text_color=color.aqua, text_size=size.small)
+        table.cell(painel, 1, 6, faseNome + (dAmd == 1 ? " alta" : dAmd == -1 ? " baixa" : ""), text_color=color.aqua, text_size=size.small)
         table.cell(painel, 0, 7, "Spread", text_color=color.white, text_size=size.small)
         table.cell(painel, 1, 7, str.tostring(spreadUSD, "#.00") + " (preco)", text_color=color.silver, text_size=size.small)
+        table.cell(painel, 0, 8, "Estrutura", text_color=color.white, text_size=size.small)
+        table.cell(painel, 1, 8, ultQ == 0 ? "—" : (ultChoch ? "CHoCH " : "BOS ") + (ultQ == 1 ? "▲" : "▼") + " (" + str.tostring(bar_index - nz(ultQBar)) + " velas)", text_color=ultQ == 1 ? color.lime : ultQ == -1 ? color.red : color.gray, text_size=size.small)
+        table.cell(painel, 0, 9, "Range " + str.tostring(rngN), text_color=color.white, text_size=size.small)
+        table.cell(painelM, 0, 0, "Diário " + str.tostring(pdN) + "d", text_color=color.white, text_size=size.small)
+        table.cell(painelM, 1, 0, na(dPos) ? "—" : (dPos > 0.5 ? "PRÊMIO " : "DESCONTO ") + str.tostring(dPos * 100, "#") + "%", text_color=na(dPos) ? color.gray : dPos > 0.5 ? color.red : color.lime, text_size=size.small)
+        table.cell(painelM, 0, 1, "H4", text_color=color.white, text_size=size.small)
+        table.cell(painelM, 1, 1, f_txt(b4) + " | FVG ▲" + str.tostring(f_cnt(h4D, h4Tp, 0, 1)) + " ▼" + str.tostring(f_cnt(h4D, h4Tp, 0, -1)) + " | OB ▲" + str.tostring(f_cnt(h4D, h4Tp, 1, 1)) + " ▼" + str.tostring(f_cnt(h4D, h4Tp, 1, -1)), text_color=f_corb(b4), text_size=size.small)
+        table.cell(painelM, 0, 2, "H1", text_color=color.white, text_size=size.small)
+        table.cell(painelM, 1, 2, f_txt(b1) + " | FVG ▲" + str.tostring(f_cnt(h1D, h1Tp, 0, 1)) + " ▼" + str.tostring(f_cnt(h1D, h1Tp, 0, -1)) + " | OB ▲" + str.tostring(f_cnt(h1D, h1Tp, 1, 1)) + " ▼" + str.tostring(f_cnt(h1D, h1Tp, 1, -1)), text_color=f_corb(b1), text_size=size.small)
+        table.cell(painel, 1, 9, na(rngMid) ? "—" : (close > rngMid ? "PREMIO " : "DESCONTO ") + str.tostring((close - rngLo) / math.max(rngHi - rngLo, syminfo.mintick) * 100, "#") + "%", text_color=close > rngMid ? color.red : color.lime, text_size=size.small)
 
 
 // ===== DIRECIONAMENTO: melhor VENDA e melhor COMPRA (so na ultima barra) =====
 var line[]  dL = array.new_line()
 var label[] dB = array.new_label()
-var table tabD = table.new(position.bottom_right, 2, 19, bgcolor=color.new(color.black, 20), border_width=1)
+var table tabD = table.new(posD, 2, 19, bgcolor=color.new(color.black, 20), border_width=1)
 
 f_fmt(float v) => na(v) ? "—" : str.tostring(v, format.mintick)
 
-f_lado(int r0, int d, string titulo, color cor, bool ach, float mn, float mx, float ent, float stp, float alvo, float rr, float risco, float dist, float liq, int tipo) =>
+f_lado(int r0, int d, string titulo, color cor, bool ach, float mn, float mx, float ent, float stp, float alvo, float rr, float risco, float dist, float liq, int tipo, string rej) =>
     string zt = tipo == 0 ? "FVG" : tipo == 1 ? "OB" : tipo == 2 ? "IFVG" : "BREAKER"
     color fundo = color.new(cor, 85)
     table.cell(tabD, 0, r0, titulo, text_color=cor, text_size=size.small, bgcolor=fundo)
     table.cell(tabD, 1, r0, ach ? zt + " " + f_fmt(mn) + "–" + f_fmt(mx) + " (a " + f_fmt(dist) + ")" : "sem zona aprovada ao alcance", text_color=color.white, text_size=size.small, bgcolor=fundo)
-    table.cell(tabD, 0, r0 + 1, "Entrada", text_color=color.silver, text_size=size.small)
-    table.cell(tabD, 1, r0 + 1, ach ? f_fmt(ent) : "—", text_color=color.white, text_size=size.small)
+    table.cell(tabD, 0, r0 + 1, ach ? "Entrada" : "Por que nao", text_color=color.silver, text_size=size.small)
+    table.cell(tabD, 1, r0 + 1, ach ? f_fmt(ent) : (rej == "" ? "nenhuma zona ao alcance" : rej), text_color=ach ? color.white : color.orange, text_size=size.small)
     table.cell(tabD, 0, r0 + 2, "Stop (alem da zona)", text_color=color.silver, text_size=size.small)
     table.cell(tabD, 1, r0 + 2, ach ? f_fmt(stp) : "—", text_color=color.red, text_size=size.small)
     table.cell(tabD, 0, r0 + 3, "TP (swing)", text_color=color.silver, text_size=size.small)
@@ -491,25 +864,207 @@ f_trace(bool ach, float ent, float stp, float alvo, float rr, string nome, color
         array.push(dB, label.new(bar_index + 26, stp, "STOP " + f_fmt(stp), style=label.style_label_left, color=color.new(color.red, 40), textcolor=color.white, size=size.tiny))
         array.push(dB, label.new(bar_index + 26, alvo, "TP " + f_fmt(alvo), style=label.style_label_left, color=color.new(color.green, 40), textcolor=color.white, size=size.tiny))
 
+f_alvo(float alvo, string nome) =>
+    array.push(dL, line.new(bar_index - 5, alvo, bar_index + 25, alvo, color=color.lime, style=line.style_dashed, width=1))
+    array.push(dB, label.new(bar_index + 26, alvo, nome + " " + f_fmt(alvo), style=label.style_label_left, color=color.new(color.green, 40), textcolor=color.white, size=size.tiny))
+
+f_cand_show(bool ach, int d, float mn, float mx, float ent, float stp, float alvo, float rr, int sc, bool ok, int idx, bool liq, int row) =>
+    color cor = d == 1 ? color.green : color.red
+    string lado = d == 1 ? "COMPRA" : "VENDA"
+    if mostraMtfTab
+        table.cell(painelM, 0, row, "Entrada " + lado, text_color=color.white, text_size=size.small)
+    if ach
+        string st = ok ? (not liq ? "APROVADA (regra validada)" : sc >= candNota ? "ALVO LONGE (hipotese, so demo)" : "nota baixa (nao entrar)") : (na(rr) ? "sem alvo (nao entrar)" : "RR 1:" + str.tostring(rr, "#.0") + " < " + str.tostring(minRR, "#.0") + " (nao entrar)")
+        if mostraCand and not focoG
+            array.push(hBx, box.new(math.max(idx, bar_index - 300), mx, bar_index + 25, mn, border_color=cor, border_width=2, bgcolor=color.new(cor, 75), text="ENTRADA " + lado + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=color.white, text_size=size.small, text_halign=text.align_right))
+        if mostraCand and focoG and not na(alvo)
+            f_alvo(alvo, "ALVO " + lado)
+        if mostraCand and not focoG and not na(alvo) and not na(rr)
+            f_trace(true, ent, stp, alvo, rr, "ENTRADA " + lado, cor)
+        if mostraMtfTab
+            table.cell(painelM, 1, row, f_fmt(mn) + "–" + f_fmt(mx) + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=ok and not liq ? color.lime : ok and liq and sc >= candNota ? color.yellow : color.orange, text_size=size.small)
+    else
+        if mostraMtfTab
+            table.cell(painelM, 1, row, "nenhuma zona ao alcance", text_color=color.gray, text_size=size.small)
+
+var table painelD = table.new(posPD, 2, 26, bgcolor=color.new(color.black, 15), border_width=1)
+f_seta(int b) => b == 1 ? "▲" : b == -1 ? "▼" : "–"
+f_sec(int r, string t) =>
+    table.cell(painelD, 0, r, t, text_color=color.white, text_size=tamPD, bgcolor=color.new(color.blue, 35))
+    table.cell(painelD, 1, r, "", text_size=tamPD, bgcolor=color.new(color.blue, 35))
+f_lin(int r, string a, string b, color c) =>
+    table.cell(painelD, 0, r, a, text_color=color.silver, text_size=tamPD, text_halign=text.align_left)
+    table.cell(painelD, 1, r, b, text_color=c, text_size=tamPD, text_halign=text.align_left)
+f_stat(bool ach, float rr, int sc, bool ok, bool liq) =>
+    not ach ? "sem zona ao alcance" : ok ? (not liq ? "APROVADA (regra validada)" : sc >= candNota ? "ALVO LONGE (hipotese)" : "nota baixa (nao entrar)") : na(rr) ? "sem alvo (nao entrar)" : "RR 1:" + str.tostring(rr, "0.0") + " < " + str.tostring(minRR, "0.0") + " (nao entrar)"
+f_statc(bool ach, int sc, bool ok, bool liq) =>
+    not ach ? color.gray : ok and not liq ? color.lime : ok and liq and sc >= candNota ? color.yellow : color.orange
+
 if barstate.islast
     f_clr_l(dL)
     f_clr_b(dB)
-    [aV, mnV, mxV, entV, stpV, alvV, rrV, rskV, dsV, tpV] = f_best(-1)
-    [aC, mnC, mxC, entC, stpC, alvC, rrC, rskC, dsC, tpC] = f_best(1)
+    if not na(elBox)
+        box.delete(elBox)
+        elBox := na
+    if not na(elLeg)
+        line.delete(elLeg)
+        elLeg := na
+    box.delete(elBoxEnt)
+    line.delete(elL50)
+    label.delete(elLb50)
+    label.delete(elLbEnt)
+    for b in hBx
+        box.delete(b)
+    array.clear(hBx)
+    box.delete(pdBP)
+    box.delete(pdBD)
+    line.delete(pdLM)
+    label.delete(pdLbP)
+    label.delete(pdLbD)
+    if mostraPDd and not focoG and not na(dRH) and not na(dRL) and dRH > dRL
+        float pdM = (dRH + dRL) / 2
+        int ini2 = math.max(bar_index - 150, 0)
+        pdBP := box.new(ini2, dRH, bar_index + 25, pdM, border_color=color.new(color.red, 60), bgcolor=color.new(color.red, 93))
+        pdBD := box.new(ini2, pdM, bar_index + 25, dRL, border_color=color.new(color.green, 60), bgcolor=color.new(color.green, 93))
+        pdLM := line.new(ini2, pdM, bar_index + 25, pdM, color=color.new(color.white, 30), style=line.style_dashed)
+        pdLbP := label.new(bar_index + 26, (dRH + pdM) / 2, "PRÊMIO D1 (" + str.tostring(pdN) + "d) " + f_fmt(pdM) + "–" + f_fmt(dRH), style=label.style_label_left, color=color.new(color.red, 70), textcolor=color.white, size=size.tiny)
+        pdLbD := label.new(bar_index + 26, (dRL + pdM) / 2, "DESCONTO D1 " + f_fmt(dRL) + "–" + f_fmt(pdM), style=label.style_label_left, color=color.new(color.green, 70), textcolor=color.white, size=size.tiny)
+    if mostraH4 and not focoG
+        f_draw_htf(h4Mn, h4Mx, h4D, h4Tp, "H4", color.purple, nHtf)
+    if mostraH1 and not focoG
+        f_draw_htf(h1Mn, h1Mx, h1D, h1Tp, "H1", color.aqua, nHtf)
+    [cV, cvMn, cvMx, cvEnt, cvStp, cvAlvo, cvRR, cvSc, cvDist, cvOk, cvIdx, cvLiq] = f_cand(-1)
+    [cC, ccMn, ccMx, ccEnt, ccStp, ccAlvo, ccRR, ccSc, ccDist, ccOk, ccIdx, ccLiq] = f_cand(1)
+    f_cand_show(cC, 1, ccMn, ccMx, ccEnt, ccStp, ccAlvo, ccRR, ccSc, ccOk, ccIdx, ccLiq, 3)
+    f_cand_show(cV, -1, cvMn, cvMx, cvEnt, cvStp, cvAlvo, cvRR, cvSc, cvOk, cvIdx, cvLiq, 4)
+    box.delete(rngBH)
+    box.delete(rngBL)
+    line.delete(rngLM)
+    label.delete(rngLbH)
+    label.delete(rngLbL)
+    if mostraRng and not na(rngHi)
+        float esp = rngEsp * nz(atrS, syminfo.mintick)
+        int ini = math.max(bar_index - 120, 0)
+        rngBH := box.new(ini, rngHi + esp, bar_index + 25, rngHi, border_color=color.new(color.red, 20), bgcolor=color.new(color.red, 82))
+        rngBL := box.new(ini, rngLo, bar_index + 25, rngLo - esp, border_color=color.new(color.green, 20), bgcolor=color.new(color.green, 82))
+        rngLM := line.new(ini, rngMid, bar_index + 25, rngMid, color=color.new(color.gray, 20), style=line.style_dashed)
+        rngLbH := label.new(bar_index + 26, rngHi, "Máx " + str.tostring(rngN) + " (liquidez compradora) " + f_fmt(rngHi), style=label.style_label_left, color=color.new(color.red, 60), textcolor=color.white, size=size.tiny)
+        rngLbL := label.new(bar_index + 26, rngLo, "Mín " + str.tostring(rngN) + " (liquidez vendedora) " + f_fmt(rngLo), style=label.style_label_left, color=color.new(color.green, 60), textcolor=color.white, size=size.tiny)
+    if mostraEll and not focoG and elOk and not na(zAi) and not na(zBi)
+        elBox := box.new(zBi, elHi, bar_index + 25, elLo, border_color=color.new(color.orange, 15), bgcolor=color.new(color.orange, 88), text="Elliott " + str.tostring(fibLo * 100, "#.#") + "-" + str.tostring(fibHi * 100, "#.#") + "% da perna", text_color=color.orange, text_size=size.small, text_halign=text.align_right)
+        elLeg := line.new(zAi, zA, zBi, zB, color=color.orange, style=line.style_dotted, width=2)
+        if mostraEll50
+            float n50 = elDir == 1 ? elHi : elLo
+            elL50 := line.new(zBi, n50, bar_index + 25, n50, color=color.orange, width=2)
+            elLb50 := label.new(bar_index + 26, n50, str.tostring(fibLo * 100, "#.#") + "% Elliott " + f_fmt(n50), style=label.style_label_left, color=color.new(color.orange, 30), textcolor=color.white, size=size.tiny)
+        if mostraElEnt
+            float elDist = na
+            int elSel = -1
+            int nZe = array.size(zMin)
+            if nZe > 0
+                for ie = 0 to nZe - 1
+                    if array.get(zDir, ie) == elDir and not array.get(zTouch, ie) and array.get(zMin, ie) <= elHi and array.get(zMax, ie) >= elLo
+                        float dEl = math.abs(close - (array.get(zMin, ie) + array.get(zMax, ie)) / 2)
+                        if na(elDist) or dEl < elDist
+                            elDist := dEl
+                            elSel := ie
+            if elSel >= 0
+                float zeMn = array.get(zMin, elSel)
+                float zeMx = array.get(zMax, elSel)
+                float iMn = math.max(zeMn, elLo)
+                float iMx = math.min(zeMx, elHi)
+                [pEnt, pStp, pAlvo, pRR, pOk] = f_plan(elDir, zeMn, zeMx)
+                color cEl = elDir == 1 ? color.green : color.red
+                elBoxEnt := box.new(math.max(array.get(zIdx, elSel), bar_index - 300), iMx, bar_index + 25, iMn, border_color=cEl, border_width=2, bgcolor=color.new(cEl, 70), text="ENTRADA " + (elDir == 1 ? "COMPRA" : "VENDA") + " na faixa Elliott", text_color=color.white, text_size=size.small, text_halign=text.align_right)
+                string tEnt = "ent " + f_fmt(pEnt) + " · stop " + f_fmt(pStp) + (na(pAlvo) or na(pRR) ? " · sem alvo" : " · alvo " + f_fmt(pAlvo) + " (RR 1:" + str.tostring(pRR, "#.0") + ")")
+                elLbEnt := label.new(bar_index + 26, pEnt, tEnt, style=label.style_label_left, color=color.new(cEl, 30), textcolor=color.white, size=size.tiny)
+            else
+                elLbEnt := label.new(bar_index + 26, (elLo + elHi) / 2, "sem FVG/OB na faixa Elliott", style=label.style_label_left, color=color.new(color.gray, 40), textcolor=color.white, size=size.tiny)
+    [aV, mnV, mxV, entV, stpV, alvV, rrV, rskV, dsV, tpV, rejV] = f_best(-1)
+    [aC, mnC, mxC, entC, stpC, alvC, rrC, rskC, dsC, tpC, rejC] = f_best(1)
     float liqV = aV ? f_next(liqH, true, stpV) : na
     float liqC = aC ? f_next(liqL, false, stpC) : na
 
     if mostraDirec
         table.cell(tabD, 0, 0, timeframe.period != "5" ? "⚠ use M5" : "DIRECIONAMENTO", text_color=timeframe.period != "5" ? color.orange : color.aqua, text_size=size.small, bgcolor=color.new(color.black, 0))
         table.cell(tabD, 1, 0, f_fmt(close) + (emJanela ? " | janela aberta" : " | FORA da janela"), text_color=emJanela ? color.lime : color.gray, text_size=size.small, bgcolor=color.new(color.black, 0))
-        f_lado(1, -1, "🔴 VENDA", color.red, aV, mnV, mxV, entV, stpV, alvV, rrV, rskV, dsV, liqV, tpV)
-        f_lado(9, 1, "🟢 COMPRA", color.green, aC, mnC, mxC, entC, stpC, alvC, rrC, rskC, dsC, liqC, tpC)
+        f_lado(1, -1, "🔴 VENDA", color.red, aV, mnV, mxV, entV, stpV, alvV, rrV, rskV, dsV, liqV, tpV, rejV)
+        f_lado(9, 1, "🟢 COMPRA", color.green, aC, mnC, mxC, entC, stpC, alvC, rrC, rskC, dsC, liqC, tpC, rejC)
         table.cell(tabD, 0, 17, "BSL (acima)", text_color=color.new(color.red, 20), text_size=size.small)
         table.cell(tabD, 1, 17, f_liq_txt(liqH, true), text_color=color.white, text_size=size.small)
         table.cell(tabD, 0, 18, "SSL (abaixo)", text_color=color.new(color.green, 20), text_size=size.small)
         table.cell(tabD, 1, 18, f_liq_txt(liqL, false), text_color=color.white, text_size=size.small)
-        f_trace(aV, entV, stpV, alvV, rrV, "VENDA", color.red)
-        f_trace(aC, entC, stpC, alvC, rrC, "COMPRA", color.green)
+        f_trace(aV, entV, stpV, alvV, rrV, "VENDA" + (aV and f_conf(-1, mnV, mxV) ? " ★" : "") + (aV and f_lq(-1, mnV, mxV) ? " ◆" : ""), color.red)
+        f_trace(aC, entC, stpC, alvC, rrC, "COMPRA" + (aC and f_conf(1, mnC, mxC) ? " ★" : "") + (aC and f_lq(1, mnC, mxC) ? " ◆" : ""), color.green)
+
+    table.clear(painelD, 0, 0, 1, 25)
+    if mostraPD2
+        int r = 0
+        bool aprovAlgum = aV or aC
+        string estP = timeframe.period != "5" ? "⚠ USE M5" : not emJanela ? "FORA DA JANELA" : sigNow ? "LIBERADO" : aprovAlgum ? "ARMADO" : "AGUARDANDO"
+        color corP = timeframe.period != "5" ? color.orange : not emJanela ? color.gray : sigNow ? color.lime : aprovAlgum ? color.orange : color.silver
+        table.cell(painelD, 0, r, syminfo.ticker + " · " + timeframe.period + "m" + (focoG ? " · FOCO AMD" : ""), text_color=color.white, text_size=tamPD, bgcolor=color.new(color.black, 0))
+        table.cell(painelD, 1, r, estP, text_color=corP, text_size=tamPD, bgcolor=color.new(color.black, 0))
+        r += 1
+        if pdChk
+            f_sec(r, "CHECKLIST")
+            r += 1
+            f_lin(r, "Janela", emJanela ? "✓ " + (wTok ? "Tóquio " : "") + (wHK ? "HK " : "") + (wLon ? "Londres " : "") + (wNY ? "NY" : "") : "✗ fechada", emJanela ? color.lime : color.gray)
+            r += 1
+            f_lin(r, "Viés D1 · H4 · H1", f_seta(bD) + " · " + f_seta(b4) + " · " + f_seta(b1) + "  →  " + f_txt(biasF), f_corb(biasF))
+            r += 1
+            f_lin(r, "Diário " + str.tostring(pdN) + "d", na(dPos) ? "—" : (dPos > 0.5 ? "PRÊMIO " : "DESCONTO ") + str.tostring(dPos * 100, "0") + "%", na(dPos) ? color.gray : dPos > 0.5 ? color.red : color.lime)
+            r += 1
+            f_lin(r, "Estrutura M5", ultQ == 0 ? "—" : (ultChoch ? "CHoCH " : "BOS ") + f_seta(ultQ) + " (" + str.tostring(bar_index - nz(ultQBar)) + " velas)", ultQ == 1 ? color.lime : ultQ == -1 ? color.red : color.gray)
+            r += 1
+            f_lin(r, "Range " + str.tostring(rngN), na(rngMid) ? "—" : (close > rngMid ? "PRÊMIO " : "DESCONTO ") + str.tostring((close - rngLo) / math.max(rngHi - rngLo, syminfo.mintick) * 100, "0") + "%", close > rngMid ? color.red : color.lime)
+            r += 1
+            f_lin(r, "Elliott", elOk ? "zona de " + (elDir == 1 ? "compra" : "venda") + " ativa" : "sem perna", elOk ? color.orange : color.gray)
+            r += 1
+            string amdTx = amdFaseG == "A" ? "Acumulação · lateral, aguarda varrida" : amdFaseG == "M" ? "Manipulação · varrida, " + (amdDirG == 1 ? "alta" : "baixa") + " provável" : amdFaseG == "D" ? "Distribuição · movimento de " + (amdDirG == 1 ? "alta" : "baixa") : "sem faixa lateral"
+            f_lin(r, "AMD", amdTx, amdFaseG == "A" ? color.aqua : amdFaseG == "M" ? color.orange : amdFaseG == "D" ? (amdDirG == 1 ? color.lime : color.red) : color.gray)
+            r += 1
+        if pdVol
+            f_sec(r, "VOLUME")
+            r += 1
+            string vTxt = na(rv5) ? "sem dados de volume nesta fonte" : str.tostring(rv5, "0.0") + "x da média · " + (rv5 < volBaixo ? "BAIXO" : rv5 > volAlto ? "ALTO" : "normal")
+            color vCor = na(rv5) ? color.gray : rv5 < volBaixo ? color.red : rv5 > volAlto ? color.lime : color.silver
+            f_lin(r, "Últimas 5 velas", vTxt, vCor)
+            r += 1
+            int tend = biasF != 0 ? biasF : ultQ
+            string vLei = na(rv5) ? "—" : tend == 0 ? "sem tendência definida" : rv5 < volBaixo ? "tendência de " + (tend == 1 ? "alta" : "baixa") + " SEM volume: frágil, pode reverter" : rv5 > volAlto ? "volume confirma a tendência" : "volume normal"
+            f_lin(r, "Leitura", vLei, na(rv5) or tend == 0 ? color.gray : rv5 < volBaixo ? color.orange : rv5 > volAlto ? color.lime : color.silver)
+            r += 1
+        if mostraMACD
+            f_sec(r, "MACD (momento)")
+            r += 1
+            bool mAlta = mHist > 0
+            string mTxt = (mAlta ? "positivo" : "negativo") + " · " + (mAlta == mAcel ? "acelerando" : "perdendo força") + (mCruzaUp ? " · cruzou p/ cima" : mCruzaDn ? " · cruzou p/ baixo" : "")
+            f_lin(r, "Estado", mTxt, mAlta == mAcel ? (mAlta ? color.lime : color.red) : color.orange)
+            r += 1
+            int tendM = biasF != 0 ? biasF : ultQ
+            bool fraco = tendM != 0 and ((tendM == 1 and not mAcel) or (tendM == -1 and mAcel))
+            bool semVol = not na(rv5) and rv5 < volBaixo
+            string mLei = tendM == 0 ? "sem tendência definida" : fraco and semVol ? "tendência de " + (tendM == 1 ? "alta" : "baixa") + ": MACD e volume fracos, alto risco de reversão" : fraco ? "tendência de " + (tendM == 1 ? "alta" : "baixa") + ": momento perdendo força" : semVol ? "momento a favor, mas volume baixo" : "momento a favor da tendência"
+            f_lin(r, "Leitura", mLei, tendM == 0 ? color.gray : fraco ? color.orange : color.silver)
+            r += 1
+        if pdEnt
+            f_sec(r, "ZONAS DE ENTRADA")
+            r += 1
+            f_lin(r, "🟢 COMPRA", cC ? f_fmt(ccMn) + "–" + f_fmt(ccMx) + " · nota " + str.tostring(ccSc) + "/6" : "—", color.white)
+            r += 1
+            f_lin(r, "   status", f_stat(cC, ccRR, ccSc, ccOk, ccLiq), f_statc(cC, ccSc, ccOk, ccLiq))
+            r += 1
+            if cC
+                f_lin(r, "   entr · stop · alvo", f_fmt(ccEnt) + " · " + f_fmt(ccStp) + " · " + f_fmt(ccAlvo), color.silver)
+                r += 1
+            f_lin(r, "🔴 VENDA", cV ? f_fmt(cvMn) + "–" + f_fmt(cvMx) + " · nota " + str.tostring(cvSc) + "/6" : "—", color.white)
+            r += 1
+            f_lin(r, "   status", f_stat(cV, cvRR, cvSc, cvOk, cvLiq), f_statc(cV, cvSc, cvOk, cvLiq))
+            r += 1
+            if cV
+                f_lin(r, "   entr · stop · alvo", f_fmt(cvEnt) + " · " + f_fmt(cvStp) + " · " + f_fmt(cvAlvo), color.silver)
+                r += 1
 
     if mostraLiq
         float refH = close
@@ -526,3 +1081,27 @@ if barstate.islast
                 array.push(dL, line.new(bar_index - 60, pL, bar_index + 25, pL, color=color.new(color.green, 25), style=line.style_dotted, width=1))
                 array.push(dB, label.new(bar_index + 26, pL, "SSL " + f_fmt(pL), style=label.style_label_left, color=color.new(color.green, 75), textcolor=color.white, size=size.tiny))
                 refL := pL
+
+// ===== Modo foco AMD: esconde ou restaura as camadas desenhadas barra a barra =====
+if barstate.islast
+    int nZ = array.size(zBox)
+    if nZ > 0
+        for i = 0 to nZ - 1
+            box bz = array.get(zBox, i)
+            if not na(bz)
+                color cz = f_cor(array.get(zTipo, i), array.get(zDir, i))
+                box.set_border_color(bz, focoG ? na : color.new(cz, 30))
+                box.set_bgcolor(bz, focoG ? na : (array.get(zTouch, i) ? color.new(cz, 92) : cz))
+    int nE = array.size(estrLb)
+    if nE > 0
+        for i = 0 to nE - 1
+            label le = array.get(estrLb, i)
+            bool ehBos = str.startswith(label.get_text(le), "BOS")
+            label.set_color(le, focoG ? na : color.new(ehBos ? color.blue : color.orange, 10))
+            label.set_textcolor(le, focoG ? na : color.white)
+    if not na(lnE)
+        line.set_color(lnE, focoG ? na : color.white)
+    if not na(lnS)
+        line.set_color(lnS, focoG ? na : color.red)
+    if not na(lnT)
+        line.set_color(lnT, focoG ? na : color.lime)

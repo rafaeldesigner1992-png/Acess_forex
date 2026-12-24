@@ -1,0 +1,18 @@
+name: Filtro de noticias e deriva asiatica (regras fixadas antes)
+on:
+  workflow_dispatch:
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rodar
+        env:
+          ENABLE_DB: ${{ vars.ENABLE_DB }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MIN_RR: ${{ vars.MIN_RR }}
+        run: node scripts/noticias-asia.mjs
