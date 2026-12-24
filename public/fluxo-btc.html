@@ -3,11 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BTC — Fluxo</title>
+<title>BTC — Gráfico e fluxo</title>
 <style>
   :root { --bg:#0a0a0f; --surface:#12121a; --gold:#f5c842; --green:#22c55e; --red:#ef4444; --text:#e2e8f0; --muted:#64748b; --border:#1e2235; }
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { background:var(--bg); color:var(--text); font-family:-apple-system,'SF Pro Display',sans-serif; padding:16px; max-width:640px; margin:0 auto; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,'SF Pro Display',sans-serif; padding:16px; max-width:1280px; margin:0 auto; }
+  .wrap { display:grid; grid-template-columns:minmax(0,1fr); gap:0 14px; align-items:start; }
+  @media (min-width:1000px) { .wrap { grid-template-columns:minmax(0,2fr) minmax(320px,1fr); } }
+  #graf { width:100%; height:420px; }
+  .ctl { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; font-size:12px; color:var(--muted); margin-bottom:8px; }
+  .ctl button { background:#1a1a26; color:var(--text); border:1px solid var(--border); border-radius:6px; padding:4px 10px; font-size:12px; cursor:pointer; }
+  .ctl button.on { background:var(--gold); color:#111; border-color:var(--gold); }
+  .ctl input[type=number] { width:62px; background:#1a1a26; color:var(--text); border:1px solid var(--border); border-radius:6px; padding:3px 5px; font-size:12px; }
+  .leg { font-size:11px; color:var(--muted); margin-top:6px; line-height:1.6; }
   h1 { color:var(--gold); font-size:18px; margin-bottom:4px; }
   .sub { color:var(--muted); font-size:12px; margin-bottom:14px; }
   .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
@@ -24,8 +32,26 @@
 <body>
 <h1>BTC — Fluxo em tempo real</h1>
 <div class="sub" id="sub">Carregando…</div>
+<div class="wrap">
+<div>
+  <div class="card">
+    <h2>Gráfico BTC ao vivo (OKX) + indicador SMC BTC Hunter</h2>
+    <div class="ctl" id="ctl">
+      <span id="tfs"><button data-tf="1">M1</button> <button data-tf="5" class="on">M5</button> <button data-tf="15">M15</button></span>
+      <label>Spread US$ <input type="number" id="p_spread" value="6.4" step="0.1" min="0"></label>
+      <label>RR líq. <input type="number" id="p_rr" value="3" step="0.5" min="1"></label>
+      <label>SL x ATR <input type="number" id="p_atr" value="1.3" step="0.1" min="0.5"></label>
+      <label><input type="checkbox" id="p_scalp"> scalp</label>
+    </div>
+    <div id="graf"></div>
+    <div class="leg">BUY++/SELL++ = nota ≥ 8 · BUY/SELL = nota ≥ 6 · verde tracejada = alvo · vermelha tracejada = stop · azul pontilhada = parcial (US$ 1,5, depois o stop vai para a entrada) · TP / SL / BE / exp = como a operação terminou. Uma operação por vez, como no script da Exness.</div>
+  </div>
+  <div class="card" id="op"><h2>Operação do indicador</h2><div class="neu">Carregando…</div></div>
+</div>
 <div id="c"></div>
+</div>
 <p class="nota">Dados da OKX (perpétuo BTC-USDT), não da Exness: o preço acompanha, o volume é de outro mercado. A leitura do fluxo é uma <b>hipótese ainda não validada em teste</b>: use como contexto junto do sinal do indicador, na conta demo. Ferramenta de apoio, não recomendação.</p>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const n = (v, d = 0) => v === null || v === undefined ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const usd = v => v === null || v === undefined ? '—' : 'US$ ' + (v >= 1e6 ? n(v / 1e6, 2) + ' mi' : v >= 1e3 ? n(v / 1e3, 0) + ' mil' : n(v, 0));
@@ -42,11 +68,76 @@ async function carregar() {
     if (d.liquidacoes) { const q = d.liquidacoes; h += `<div class="card"><h2>Liquidações</h2><div class="row"><span>Longs liquidados (30 min)</span><span class="neg">${usd(q.long_usd_30m)}</span></div><div class="row"><span>Shorts liquidados (30 min)</span><span class="pos">${usd(q.short_usd_30m)}</span></div><div class="row"><span>Longs / shorts (5 min)</span><span>${usd(q.long_usd_5m)} / ${usd(q.short_usd_5m)}</span></div></div>`; }
     if (d.funding || d.oi) h += `<div class="card"><h2>Alavancagem</h2>${d.funding ? `<div class="row"><span>Funding atual</span><span>${n(d.funding.atual_pct, 4)}%</span></div>` : ''}${d.oi ? `<div class="row"><span>Open interest</span><span>${usd(d.oi.usd)}</span></div><div class="row"><span>Variação em 1 h</span><span>${d.oi.var_1h_pct === null ? '—' : (d.oi.var_1h_pct >= 0 ? '+' : '') + n(d.oi.var_1h_pct, 2) + '%'}</span></div>` : ''}</div>`;
     if ((d.indisponivel || []).length) h += `<p class="nota">Indisponível agora: ${d.indisponivel.join(', ')}.</p>`;
+    window.__fluxo = l.vies || 'neutro'; if (window.__atualizaOp) window.__atualizaOp();
     document.getElementById('c').innerHTML = h;
     document.getElementById('sub').textContent = 'Atualizado às ' + new Date(d.timestamp).toLocaleTimeString('pt-BR') + ' · a cada 15 s';
   } catch (e) { document.getElementById('sub').textContent = 'Erro: ' + e.message; }
 }
 carregar(); setInterval(carregar, 15000);
+</script>
+<script type="module">
+import { indicador, resumo, PADRAO } from '/btc-indicador.js';
+const $ = (id) => document.getElementById(id);
+const fm = (v, d = 1) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+let tf = 5, grafico = null, candles, sEma21, sEma55, sTp, sSl, sPb, ultimo = null;
+try { const q = JSON.parse(localStorage.getItem('btc_ind') || '{}'); if (q.tf) tf = q.tf; for (const k of ['spread', 'rr', 'atr']) if (q[k]) $('p_' + k).value = q[k]; $('p_scalp').checked = !!q.scalp; } catch {}
+const salvar = () => { try { localStorage.setItem('btc_ind', JSON.stringify({ tf, spread: $('p_spread').value, rr: $('p_rr').value, atr: $('p_atr').value, scalp: $('p_scalp').checked })); } catch {} };
+document.querySelectorAll('#tfs button').forEach((b) => b.classList.toggle('on', +b.dataset.tf === tf));
+function criar() {
+  const L = window.LightweightCharts; if (!L) { $('graf').textContent = 'Biblioteca do gráfico não carregou.'; return; }
+  const loc = (t) => new Date(t * 1000);
+  grafico = L.createChart($('graf'), { autoSize: true, layout: { background: { color: '#12121a' }, textColor: '#94a3b8' }, grid: { vertLines: { color: '#1e2235' }, horzLines: { color: '#1e2235' } }, rightPriceScale: { borderColor: '#1e2235' },
+    timeScale: { borderColor: '#1e2235', timeVisible: true, secondsVisible: false, tickMarkFormatter: (t) => loc(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) },
+    localization: { timeFormatter: (t) => loc(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }, crosshair: { mode: 0 } });
+  candles = grafico.addCandlestickSeries({ upColor: '#22c55e', downColor: '#ef4444', borderVisible: false, wickUpColor: '#22c55e', wickDownColor: '#ef4444' });
+  const lin = (cor, estilo, larg = 1) => grafico.addLineSeries({ color: cor, lineWidth: larg, lineStyle: estilo, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+  sEma21 = lin('rgba(245,200,66,.8)', 0); sEma55 = lin('rgba(226,232,240,.7)', 0);
+  sTp = lin('#22c55e', 2); sSl = lin('#ef4444', 2); sPb = lin('#38bdf8', 1);
+}
+const serieLinha = (velas, arr) => velas.map((v, i) => (Number.isFinite(arr[i]) && arr[i] !== null ? { time: v.t, value: arr[i] } : { time: v.t }));
+async function carregar() {
+  try {
+    const d = await (await fetch('/api/btc-velas?tf=' + tf, { cache: 'no-store' })).json();
+    if (d.error) throw new Error(d.detail || d.error);
+    const todas = d.velas, fechadas = todas.filter((x) => x.fechada);
+    const par = { spread: +$('p_spread').value || 0, min_rr: +$('p_rr').value || 3, atr_sl: +$('p_atr').value || 1.3, scalp: $('p_scalp').checked };
+    const r = indicador(fechadas, par);
+    candles.setData(todas.map((x) => ({ time: x.t, open: x.o, high: x.h, low: x.l, close: x.c })));
+    sEma21.setData(serieLinha(fechadas, r.ema21)); sEma55.setData(serieLinha(fechadas, r.ema55));
+    sTp.setData(serieLinha(fechadas, r.linhas.tp)); sSl.setData(serieLinha(fechadas, r.linhas.sl)); sPb.setData(serieLinha(fechadas, r.linhas.pb));
+    const mk = [];
+    for (const s of r.sinais) { const forte = s.tipo === 'forte', compra = s.dir === 1; mk.push({ time: s.t, position: compra ? 'belowBar' : 'aboveBar', shape: compra ? 'arrowUp' : 'arrowDown', color: forte ? (compra ? '#22c55e' : '#ef4444') : s.tipo === 'scalp' ? '#94a3b8' : '#f5c842', text: (compra ? 'BUY' : 'SELL') + (forte ? '++' : s.tipo === 'scalp' ? ' .' : '') }); }
+    const cor = { tp: '#22c55e', sl: '#ef4444', be: '#38bdf8', exp: '#94a3b8' };
+    for (const o of r.operacoes) mk.push({ time: o.tSaida, position: o.dir === 1 ? 'aboveBar' : 'belowBar', shape: 'circle', color: cor[o.motivo], text: o.motivo === 'exp' ? 'exp' : o.motivo.toUpperCase() });
+    mk.sort((a, b) => a.time - b.time); candles.setMarkers(mk);
+    ultimo = { r, par, preco: todas[todas.length - 1].c, aberta: todas.length - fechadas.length, ts: d.timestamp };
+    if (!grafico.__zoom) { grafico.timeScale().setVisibleLogicalRange({ from: Math.max(0, todas.length - 120), to: todas.length + 5 }); grafico.__zoom = true; }
+    window.__atualizaOp();
+  } catch (e) { $('op').innerHTML = '<h2>Operação do indicador</h2><div class="neg">Erro: ' + e.message + '</div>'; }
+}
+window.__atualizaOp = () => {
+  if (!ultimo) return; const { r, par, preco } = ultimo; const a = r.ativa, rs = resumo(r.operacoes);
+  const fluxo = { compra: 'comprador', venda: 'vendedor', neutro: 'neutro' }[window.__fluxo] || '—';
+  let h = '<h2>Operação do indicador</h2>';
+  if (a) {
+    const pnl = a.dir * (preco - a.entrada); const alinhado = (a.dir === 1 && window.__fluxo === 'compra') || (a.dir === -1 && window.__fluxo === 'venda'); const contra = (a.dir === 1 && window.__fluxo === 'venda') || (a.dir === -1 && window.__fluxo === 'compra');
+    h += `<div class="big ${a.dir === 1 ? 'pos' : 'neg'}">${a.dir === 1 ? 'COMPRA' : 'VENDA'} aberta${a.tipo === 'forte' ? ' (forte)' : ''}</div>
+    <div class="row"><span>Entrada</span><span>US$ ${fm(a.entrada)}</span></div><div class="row"><span>Alvo</span><span class="pos">US$ ${fm(a.tp)}</span></div><div class="row"><span>Stop${a.pbHit ? ' (na entrada)' : ''}</span><span class="neg">US$ ${fm(a.sl)}</span></div>
+    <div class="row"><span>Parcial (US$ ${fm(par.parcial_usd ?? PADRAO.parcial_usd)})</span><span>${a.pbHit ? 'já realizada' : 'US$ ' + fm(a.pb)}</span></div>
+    <div class="row"><span>Agora</span><span class="${pnl >= 0 ? 'pos' : 'neg'}">${pnl >= 0 ? '+' : ''}${fm(pnl)} pts (≈ US$ ${fm(pnl * PADRAO.lote, 2)} bruto)</span></div>
+    <div class="row"><span>Velas decorridas</span><span>${a.barras} de ${PADRAO.max_velas}</span></div>
+    <div class="row"><span>Fluxo agora</span><span class="${alinhado ? 'pos' : contra ? 'neg' : 'neu'}">${fluxo}${alinhado ? ' (a favor)' : contra ? ' (contra)' : ''}</span></div>`;
+  } else h += '<div class="neu" style="font-size:13px">Nenhuma operação aberta. Aguardando sinal em vela fechada.</div>';
+  h += `<h2 style="margin-top:12px">Janela do gráfico (descritivo)</h2><div class="row"><span>Operações encerradas</span><span>${rs.n}</span></div>
+  <div class="row"><span>Alvo / Stop / Parcial+entrada / Expirou</span><span>${rs.tp} / ${rs.sl} / ${rs.be} / ${rs.exp}</span></div>
+  <div class="row"><span>Resultado (0,01 lote, spread ${fm(par.spread)})</span><span class="${rs.usd >= 0 ? 'pos' : 'neg'}">US$ ${fm(rs.usd, 2)}</span></div>
+  <p class="nota" style="margin-top:8px">Poucas horas de dados e preço da OKX: serve para ler o indicador, não prova vantagem. O spread real da Exness muda o resultado.</p>`;
+  $('op').innerHTML = h;
+};
+criar();
+document.querySelectorAll('#tfs button').forEach((b) => b.addEventListener('click', () => { tf = +b.dataset.tf; document.querySelectorAll('#tfs button').forEach((x) => x.classList.toggle('on', x === b)); if (grafico) grafico.__zoom = false; salvar(); carregar(); }));
+['p_spread', 'p_rr', 'p_atr', 'p_scalp'].forEach((id) => $(id).addEventListener('change', () => { salvar(); carregar(); }));
+if (grafico) { carregar(); setInterval(carregar, 5000); }
 </script>
 <script src="/menu.js"></script>
 </body>
