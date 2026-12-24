@@ -1,5 +1,5 @@
 // Teste de estresse com regras decididas ANTES de ver os resultados.
-//   node scripts/estresse.mjs --grupo A|B|C
+//   node scripts/estresse.mjs --grupo A|B|C|D|E|F|G
 // Compara por ano (2024, 2025, 2026) e total; mostra intervalo de confianca (bootstrap) da expectativa.
 import { CONFIG } from '../lib/config.mjs';
 import * as db from '../lib/db.mjs';
@@ -158,3 +158,58 @@ if (grupo === 'E') {
   console.log(`idade da zona no toque: mediana ${q(desdeCriacao, 0.5)} velas | p75 ${q(desdeCriacao, 0.75)}`);
 }
 process.exit(0);
+
+// ---------- helpers de F e G ----------
+const emJanelaOp = (t) => sessoes(t).some((n) => n !== 'Nova York');
+function semanas(sn, t0, t1) { return Math.max(1, (t1 - t0) / (7 * 86400000)); }
+function linhaFreq(sn, t0, t1) {
+  const r = resumir(sn);
+  const sem = semanas(sn, t0, t1);
+  const porSem = sn.length / sem;
+  const rr = +r.rrPrevistoMedio || 0;
+  const be = rr > 0 ? (100 / (1 + rr)).toFixed(1) : '?';
+  const risco = sn.length ? (sn.reduce((a, s) => a + (s.risco || 0), 0) / sn.length) : 0;
+  console.log(`frequencia: ${porSem.toFixed(1)} sinais/semana | acerto ${r.taxaAcertoPct}% contra ponto de equilibrio ~${be}% (RR previsto medio ${r.rrPrevistoMedio}) | R por semana = ${(porSem * (+r.expectativaR || 0)).toFixed(2)} | stop medio US$ ${risco.toFixed(2)} por onca (spread = ${(100 * SP / (risco || 1)).toFixed(0)}% do stop)`);
+}
+if (grupo === 'F') {
+  console.log('\nRR 2:1 NO M5 (3 anos). Regra fixada antes: adota so se 2025 E 2026 tiverem >= 100 fechadas, expectativa > 0 e fator de lucro >= 1,15; e se o R por semana superar o da referencia RR 3 nas janelas. O ponto de equilibrio do acerto com RR 2 e ~33%, com RR 3 e 25% (o spread sobe isso).');
+  const J = { filtro: ({ t }) => emJanelaOp(t) };
+  const t0 = velas[0].t, t1 = velas.at(-1).t;
+  const vars = [
+    ['F0 REFERENCIA: RR liquido >= 3, janelas', { minRR: 3, ...J }],
+    ['F1 RR liquido >= 2, alvo = swing mais proximo, todas as horas', { minRR: 2 }],
+    ['F2 RR liquido >= 2, alvo = swing mais proximo, janelas', { minRR: 2, ...J }],
+    ['F3 RR liquido >= 2, alvo = 1o swing que ja da RR >= 2, janelas', { minRR: 2, alvoRR: 2, ...J }],
+    ['F2s = F2 com spread dobrado (0,60)', { minRR: 2, spread: SP * 2, ...J }],
+  ];
+  for (const [nome, o] of vars) { const sn = rodarBacktest(velas, { ...base, ...o }); relatar(nome, sn); linhaFreq(sn, t0, t1); }
+}
+if (grupo === 'G') {
+  const dei = process.argv.indexOf('--de');
+  const de = dei > -1 ? process.argv[dei + 1] : '2026-06-01';
+  const t0 = Date.parse(de + 'T00:00:00Z');
+  const rm1 = await db.query("select hora, abertura, maxima, minima, fechamento, volume from candles where simbolo = $1 and timeframe = 'M1' and fonte = 'dukascopy' and hora >= $2 order by hora", [CONFIG.simbolo, new Date(t0)]);
+  const m1 = rm1.map((r) => ({ t: new Date(r.hora).getTime(), o: +r.abertura, h: +r.maxima, l: +r.minima, c: +r.fechamento, v: +r.volume || 0 }));
+  console.log(`\nM1: ${m1.length} velas de ${new Date(m1[0].t).toISOString().slice(0, 10)} a ${new Date(m1.at(-1).t).toISOString().slice(0, 10)}. Viés de tempo maior vem do M5 (mais historico). Regra fixada antes (so hipotese, amostra de ~6 meses): M1 so e interessante se >= 100 fechadas, expectativa > 0, fator de lucro >= 1,15, >= 4 de 6 meses positivos E expectativa maior que a do M5 no mesmo periodo e com o mesmo RR.`);
+  const t1 = m1.at(-1).t;
+  const viesM5 = criarViesMultiTF(velas);
+  const J = { filtro: ({ t }) => emJanelaOp(t) };
+  const mes = (s) => new Date(s.t).toISOString().slice(0, 7);
+  function relMes(nome, sn) {
+    console.log(`\n== ${nome} ==`);
+    console.log('mes | fechados | acerto% | expectativa R | fator lucro');
+    let pos = 0, n = 0;
+    for (const m of [...new Set(sn.map(mes))].sort()) { const r = resumir(sn.filter((s) => mes(s) === m)); n++; if (+r.expectativaR > 0) pos++; console.log(`${m} | ${r.fechados} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro}`); }
+    const r = resumir(sn);
+    console.log(`TOTAL | ${r.fechados} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro} | pior sequencia ${r.drawdownMaxR} R | meses positivos ${pos}/${n} | IC 95% ${ic95(sn)}`);
+    linhaFreq(sn, t0, t1);
+  }
+  const m5 = (o) => rodarBacktest(velas, { ...base, ...o }).filter((s) => s.t >= t0);
+  const um = (o) => rodarBacktest(m1, { ...base, janela: 300, maxVelas: 480, tfMin: 1, tf: 'M1', viesFn: viesM5, ...o });
+  relMes('G0 CONTROLE M5, RR liquido >= 3, janelas, mesmo periodo', m5({ minRR: 3, ...J }));
+  relMes('G1 CONTROLE M5, RR liquido >= 2, janelas, mesmo periodo', m5({ minRR: 2, ...J }));
+  relMes('G2 M1, RR liquido >= 3, janelas', um({ minRR: 3, ...J }));
+  relMes('G3 M1, RR liquido >= 2, janelas', um({ minRR: 2, ...J }));
+  relMes('G4 M1, RR liquido >= 2, janelas, spread dobrado (0,60)', um({ minRR: 2, spread: SP * 2, ...J }));
+  relMes('G5 M1, RR liquido >= 2, todas as horas', um({ minRR: 2 }));
+}
