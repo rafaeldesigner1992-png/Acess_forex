@@ -367,6 +367,54 @@ f_best(int d) =>
                         rej := na(alvo) ? zt0 + ": sem swing de alvo" : rr < minRR ? zt0 + ": RR " + str.tostring(rr, "#.0") + " (< " + str.tostring(minRR, "#.0") + ")" : zt0 + ": risco US$ " + str.tostring(rsk, "#.0") + " (> " + str.tostring(riscoMax, "#.0") + ")"
     [achou, bMn, bMx, bEnt, bStp, bAlvo, bRR, bRisco, bDist, bTipo, rej]
 
+// ===== ZONA DE ENTRADA (candidata): melhor zona de cada lado por NOTA de confluencia (0 a 6), aprovada ou nao pelo RR =====
+// Nota: +1 premio/desconto D1 a favor | +1 vies H4 | +1 vies H1 | +1 sobrepoe zona H4/H1 | +1 Elliott | +1 ultimo BOS/CHoCH a favor.
+f_ov(float[] mn, float[] mx, int[] dr, int d, float a, float b) =>
+    bool r = false
+    int n = array.size(mn)
+    if n > 0
+        for i = 0 to n - 1
+            if array.get(dr, i) == d and array.get(mn, i) <= b and array.get(mx, i) >= a
+                r := true
+    r
+
+f_cand(int d) =>
+    bool achou = false
+    float bMn = na
+    float bMx = na
+    float bEnt = na
+    float bStp = na
+    float bAlvo = na
+    float bRR = na
+    int bSc = -1
+    float bDist = na
+    bool bOk = false
+    int bIdx = 0
+    float atr = nz(atrS)
+    int n = array.size(zMin)
+    if n > 0
+        for i = 0 to n - 1
+            if array.get(zDir, i) == d and not array.get(zTouch, i)
+                float mn = array.get(zMin, i)
+                float mx = array.get(zMax, i)
+                float dist = d == 1 ? close - mx : mn - close
+                if dist >= 0 and dist <= maxDistATR * atr
+                    [ent, stp, alvo, rr, ok] = f_plan(d, mn, mx)
+                    int sc = (f_pd(d) ? 1 : 0) + (b4 == d ? 1 : 0) + (b1 == d ? 1 : 0) + ((f_ov(h4Mn, h4Mx, h4D, d, mn, mx) or f_ov(h1Mn, h1Mx, h1D, d, mn, mx)) ? 1 : 0) + (f_conf(d, mn, mx) ? 1 : 0) + (ultQ == d ? 1 : 0)
+                    if sc > bSc or (sc == bSc and dist < bDist)
+                        achou := true
+                        bMn := mn
+                        bMx := mx
+                        bEnt := ent
+                        bStp := stp
+                        bAlvo := alvo
+                        bRR := rr
+                        bSc := sc
+                        bDist := dist
+                        bOk := ok
+                        bIdx := array.get(zIdx, i)
+    [achou, bMn, bMx, bEnt, bStp, bAlvo, bRR, bSc, bDist, bOk, bIdx]
+
 // ===== AMD (porta de lib/smc/amd.mjs; so calculado na ultima barra) =====
 f_amd() =>
     string fase = "nenhum"
@@ -650,7 +698,7 @@ alertcondition(sigNow and sigConf and emJanela, "SMC + Elliott: CONFLUENCIA", "Z
 alertcondition(sigNow and emJanela, "Ouro SMC: LIBERADO", "Sinal liberado no ouro: zona tocada, viés alinhado, RR aprovado, dentro da janela.")
 
 // ===== Faixa AMD e painel (so na ultima barra) =====
-var table painelM = table.new(position.bottom_center, 2, 3, bgcolor=color.new(color.black, 20), border_width=1)
+var table painelM = table.new(position.bottom_center, 2, 5, bgcolor=color.new(color.black, 20), border_width=1)
 var table painel = table.new(position.top_right, 2, 10, bgcolor=color.new(color.black, 20), border_width=1)
 var box amdBox = na
 var label amdLbl = na
@@ -742,6 +790,19 @@ f_trace(bool ach, float ent, float stp, float alvo, float rr, string nome, color
         array.push(dB, label.new(bar_index + 26, stp, "STOP " + f_fmt(stp), style=label.style_label_left, color=color.new(color.red, 40), textcolor=color.white, size=size.tiny))
         array.push(dB, label.new(bar_index + 26, alvo, "TP " + f_fmt(alvo), style=label.style_label_left, color=color.new(color.green, 40), textcolor=color.white, size=size.tiny))
 
+f_cand_show(bool ach, int d, float mn, float mx, float ent, float stp, float alvo, float rr, int sc, bool ok, int idx, int row) =>
+    color cor = d == 1 ? color.green : color.red
+    string lado = d == 1 ? "COMPRA" : "VENDA"
+    table.cell(painelM, 0, row, "Entrada " + lado, text_color=color.white, text_size=size.small)
+    if ach
+        string st = ok ? "APROVADA" : (na(rr) ? "sem alvo (nao entrar)" : "RR 1:" + str.tostring(rr, "#.0") + " < " + str.tostring(minRR, "#.0") + " (nao entrar)")
+        array.push(hBx, box.new(math.max(idx, bar_index - 300), mx, bar_index + 25, mn, border_color=cor, border_width=2, bgcolor=color.new(cor, 75), text="ENTRADA " + lado + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=color.white, text_size=size.small, text_halign=text.align_right))
+        if not na(alvo) and not na(rr)
+            f_trace(true, ent, stp, alvo, rr, "ENTRADA " + lado, cor)
+        table.cell(painelM, 1, row, f_fmt(mn) + "–" + f_fmt(mx) + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=ok ? color.lime : color.orange, text_size=size.small)
+    else
+        table.cell(painelM, 1, row, "nenhuma zona ao alcance", text_color=color.gray, text_size=size.small)
+
 if barstate.islast
     f_clr_l(dL)
     f_clr_b(dB)
@@ -771,6 +832,10 @@ if barstate.islast
         f_draw_htf(h4Mn, h4Mx, h4D, h4Tp, "H4", color.purple, nHtf)
     if mostraH1
         f_draw_htf(h1Mn, h1Mx, h1D, h1Tp, "H1", color.aqua, nHtf)
+    [cV, cvMn, cvMx, cvEnt, cvStp, cvAlvo, cvRR, cvSc, cvDist, cvOk, cvIdx] = f_cand(-1)
+    [cC, ccMn, ccMx, ccEnt, ccStp, ccAlvo, ccRR, ccSc, ccDist, ccOk, ccIdx] = f_cand(1)
+    f_cand_show(cC, 1, ccMn, ccMx, ccEnt, ccStp, ccAlvo, ccRR, ccSc, ccOk, ccIdx, 3)
+    f_cand_show(cV, -1, cvMn, cvMx, cvEnt, cvStp, cvAlvo, cvRR, cvSc, cvOk, cvIdx, 4)
     box.delete(rngBH)
     box.delete(rngBL)
     line.delete(rngLM)
