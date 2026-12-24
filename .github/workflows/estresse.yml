@@ -1,0 +1,30 @@
+name: Estresse (backtest longo, regras fixadas antes)
+on:
+  push:
+    branches: ['feat/estresse-alvo']
+  workflow_dispatch:
+    inputs:
+      ativo:
+        description: Ativo (ficha em config/ativos.json)
+        default: XAUUSD
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        grupo: [A, B, C]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rodar grupo ${{ matrix.grupo }}
+        env:
+          ENABLE_DB: ${{ vars.ENABLE_DB }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MIN_RR: ${{ vars.MIN_RR }}
+          SPREAD_USD: ${{ vars.SPREAD_USD }}
+          ATIVO: ${{ inputs.ativo }}
+        run: node scripts/estresse.mjs --grupo ${{ matrix.grupo }}
