@@ -1,8 +1,6 @@
 name: Teste de fontes de fluxo BTC (so leitura)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/fluxo-fontes]
 jobs:
   testar:
     runs-on: ubuntu-latest
