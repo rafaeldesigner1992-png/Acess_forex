@@ -42,6 +42,7 @@ function pvalor(sn) {
 }
 const SEM = (c.at(-1).t - c[0].t) / (7 * 86400000);
 const resumo = [];
+let rodada2 = false;
 function variante(nome, o) {
   const { setups, diag } = gerarSetups(c, atr, { spread: SP, filtroT: emJanela, ...o });
   console.log(`\n== ${nome} ==`);
@@ -57,10 +58,14 @@ function variante(nome, o) {
   const t = resumir(sn), p = pvalor(sn);
   const sn6 = executar(setups, SP * 2.0);
   const risco = sn.length ? sn.reduce((a, s) => a + s.risco, 0) / sn.length : 0;
-  const achado = ok && p !== null && p < 0.05 / 8;
+  const pos = [2024, 2025, 2026].filter((a) => +resumir(sn.filter((s) => ano(s) === a)).expectativaR > 0).length;
+  const achado = rodada2 ? (t.fechados >= 100 && t.expectativaR > 0 && t.fatorLucro >= 1.15 && pos >= 2 && p !== null && p < 0.05 / 13) : (ok && p !== null && p < 0.05 / 8);
+  if (rodada2 && t.fechados < 100) console.log('AMOSTRA INSUFICIENTE (< 100 fechadas): nao conclui');
   console.log(`p (expectativa <= 0) = ${p} | ${(sn.length / SEM).toFixed(1)} sinais/semana | stop medio US$ ${risco.toFixed(2)} | spread 0,60 (re-resolvido): ${resumir(sn6).expectativaR} R | regra: ${achado ? 'ACHADO' : 'NAO atende'}`);
   resumo.push({ nome, exp: t.expectativaR, n: t.fechados, p, achado });
 }
+const so2 = process.argv.includes('--so2');
+if (!so2) {
 variante('M1 liquidez de swing | vies ON | premio/desconto ON | borda do FVG | RR >= 3', { tipos: ['swing'], vies, minRR: 3 });
 variante('M2 idem, RR >= 2', { tipos: ['swing'], vies, minRR: 2 });
 variante('M3 liquidez de sessao (dia anterior + faixa asiatica) | RR >= 3', { tipos: ['sess'], vies, minRR: 3 });
@@ -69,6 +74,16 @@ variante('M5 swing, SEM filtro de vies | RR >= 3', { tipos: ['swing'], vies: nul
 variante('M6 swing, SEM premio/desconto | RR >= 3', { tipos: ['swing'], vies, pd: false, minRR: 3 });
 variante('M7 swing, entrada em 50% do FVG | RR >= 3', { tipos: ['swing'], vies, meio: true, minRR: 3 });
 variante('M8 swing + sessao juntos | RR >= 3', { tipos: ['swing', 'sess'], vies, minRR: 3 });
+}
+if (process.argv.includes('--rodada2')) {
+  console.log('\n######## RODADA 2 (fixada depois de ver que a rodada 1 teve so ~8 operacoes: afrouxa SO horario e vies; o nucleo SMC varredura -> MSS -> FVG e mantido). Total de variantes das duas rodadas = 13 => p < 0,0038. Regra: >= 100 fechadas no total, expectativa > 0, PF >= 1,15, >= 2 de 3 anos positivos. Menos de 100 fechadas = amostra insuficiente (nao conclui). ########');
+  rodada2 = true;
+  variante('P1 todas as horas | sem vies | premio/desconto ON | RR >= 2', { tipos: ['swing'], vies: null, filtroT: null, minRR: 2 });
+  variante('P2 todas as horas | sem vies | SEM premio/desconto | RR >= 2', { tipos: ['swing'], vies: null, filtroT: null, pd: false, minRR: 2 });
+  variante('P3 todas as horas | sem vies | SEM premio/desconto | RR >= 3', { tipos: ['swing'], vies: null, filtroT: null, pd: false, minRR: 3 });
+  variante('P4 todas as horas | COM vies | premio/desconto ON | RR >= 2', { tipos: ['swing'], vies, filtroT: null, minRR: 2 });
+  variante('P5 so janelas | sem vies | premio/desconto ON | RR >= 2', { tipos: ['swing'], vies: null, minRR: 2 });
+}
 console.log('\n== RESUMO ==');
 for (const r of resumo) console.log(`${r.achado ? 'ACHADO' : '------'} | exp ${r.exp} R | ${r.n} fechadas | p ${r.p} | ${r.nome}`);
 process.exit(0);

@@ -16,4 +16,4 @@ jobs:
         env:
           ENABLE_DB: ${{ vars.ENABLE_DB }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: node scripts/smc-modelo.mjs
+        run: node scripts/smc-modelo.mjs --so2 --rodada2
