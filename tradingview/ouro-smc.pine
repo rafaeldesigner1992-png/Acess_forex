@@ -13,6 +13,7 @@ minGapATR = input.float(0.1, "FVG: gap minimo (x ATR)", step=0.05, group=gZ)
 dispATR   = input.float(1.5, "OB: deslocamento (x ATR)", step=0.1, group=gZ)
 obLook    = input.int(5, "OB: velas para tras", minval=1, group=gZ)
 maxIdade  = input.int(300, "Zona some depois de (velas)", minval=20, group=gZ)
+histN     = input.int(3000, "Histórico processado (velas) — reduza se der erro de tempo de cálculo", minval=300, maxval=20000, tooltip="Só as últimas N velas passam pela lógica de zonas, estrutura e Elliott. Em tempos gráficos grandes (H1, H4) o TradingView pode barrar o script por demora; baixe para 1000 ou 500 se aparecer o aviso. Não afeta a faixa de 500 candles, o viés nem o painel.", group=gZ)
 
 gP = "Plano"
 minRR     = input.float(3.0, "RR liquido minimo", step=0.5, group=gP)
@@ -565,7 +566,8 @@ float vMa5 = ta.sma(volume, 5)
 float rv5 = vMa > 0 ? vMa5 / vMa : na
 dPos := na(dRH) or na(dRL) or dRH <= dRL ? na : (close - dRL) / (dRH - dRL)
 
-if barstate.isconfirmed
+bool recente = last_bar_index - bar_index <= histN
+if barstate.isconfirmed and recente
     if not na(t4) and t4 != lastT4
         lastT4 := t4
         f_addH(h4Mn, h4Mx, h4D, h4Tp, f4uMn, f4uMx, 1, 0)
@@ -587,7 +589,7 @@ dLo  = request.security(syminfo.tickerid, "D", low[1],  lookahead=barmerge.looka
 dMid = (dHi + dLo) / 2
 plot(mostraPD ? dMid : na, "Equilibrio D1", color=color.new(color.gray, 30), style=plot.style_linebr, linewidth=1)
 
-if barstate.isconfirmed
+if barstate.isconfirmed and recente
     if not na(ph)
         array.push(swH, ph)
         if array.size(swH) > 300
