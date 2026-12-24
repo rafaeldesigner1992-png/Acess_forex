@@ -762,11 +762,12 @@ f_corb(int b) => b == 1 ? color.lime : b == -1 ? color.red : color.gray
 
 if barstate.islast
     [fase, dAmd, aLo, aHi] = f_amd()
+    string faseNome = fase == "A" ? "Acumulação" : fase == "M" ? "Manipulação" : fase == "D" ? "Distribuição" : fase
     box.delete(amdBox)
     label.delete(amdLbl)
     if mostraAMD and fase != "nenhum"
         amdBox := box.new(math.max(0, bar_index - amdAccN - 30), aHi, bar_index, aLo, border_color=color.new(color.aqua, 20), bgcolor=color.new(color.aqua, 90), border_style=line.style_dashed)
-        amdLbl := label.new(bar_index, aHi, "AMD: " + fase + (dAmd == 1 ? " alta" : dAmd == -1 ? " baixa" : ""), style=label.style_label_down, color=color.new(color.aqua, 20), textcolor=color.black, size=size.small)
+        amdLbl := label.new(bar_index, aHi, "AMD: " + faseNome + (dAmd == 1 ? " alta" : dAmd == -1 ? " baixa" : ""), style=label.style_label_down, color=color.new(color.aqua, 20), textcolor=color.black, size=size.small)
 
     int armadas = 0
     int nz2 = array.size(zMin)
@@ -793,7 +794,7 @@ if barstate.islast
         table.cell(painel, 0, 5, "Janela", text_color=color.white, text_size=size.small)
         table.cell(painel, 1, 5, (wTok ? "Tóquio " : "") + (wHK ? "HK " : "") + (wLon ? "Londres " : "") + (wNY ? "NY" : "") + (emJanela ? "" : "fechada"), text_color=color.white, text_size=size.small)
         table.cell(painel, 0, 6, "AMD", text_color=color.white, text_size=size.small)
-        table.cell(painel, 1, 6, fase + (dAmd == 1 ? " alta" : dAmd == -1 ? " baixa" : ""), text_color=color.aqua, text_size=size.small)
+        table.cell(painel, 1, 6, faseNome + (dAmd == 1 ? " alta" : dAmd == -1 ? " baixa" : ""), text_color=color.aqua, text_size=size.small)
         table.cell(painel, 0, 7, "Spread", text_color=color.white, text_size=size.small)
         table.cell(painel, 1, 7, str.tostring(spreadUSD, "#.00") + " (preco)", text_color=color.silver, text_size=size.small)
         table.cell(painel, 0, 8, "Estrutura", text_color=color.white, text_size=size.small)
