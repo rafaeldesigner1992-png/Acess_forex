@@ -65,6 +65,7 @@ pdN       = input.int(20, "Diario: faixa = maxima/minima dos ultimos N dias", mi
 mostraH4  = input.bool(true, "Mostrar zonas FVG/OB do H4", group=gT)
 mostraH1  = input.bool(true, "Mostrar zonas FVG/OB do H1", group=gT)
 nHtf      = input.int(3, "Zonas H4/H1 mostradas (as mais proximas do preco)", minval=1, maxval=8, group=gT)
+candDist  = input.float(6.0, "Zona de entrada candidata: ate (x ATR) do preco", step=0.5, minval=1.0, group=gT)
 soPD      = input.bool(false, "Liberar sinal e armada SO a favor do premio/desconto diario (compra em desconto, venda em premio)", group=gT)
 
 gD = "Direcionamento, liquidez e estrutura"
@@ -390,6 +391,7 @@ f_cand(int d) =>
     float bDist = na
     bool bOk = false
     int bIdx = 0
+    bool bLiq = false
     float atr = nz(atrS)
     int n = array.size(zMin)
     if n > 0
@@ -398,8 +400,29 @@ f_cand(int d) =>
                 float mn = array.get(zMin, i)
                 float mx = array.get(zMax, i)
                 float dist = d == 1 ? close - mx : mn - close
-                if dist >= 0 and dist <= maxDistATR * atr
+                if dist >= 0 and dist <= candDist * atr
                     [ent, stp, alvo, rr, ok] = f_plan(d, mn, mx)
+                    bool liq = false
+                    if not ok
+                        // alvo mais proximo que ja paga o RR minimo (liquidez seguinte), em vez do swing colado
+                        float risco0 = math.abs(ent - stp)
+                        float gmin = minRR * (risco0 + spreadUSD) + spreadUSD
+                        float alvo2 = na
+                        if d == 1 and array.size(swH) > 0
+                            for k = 0 to array.size(swH) - 1
+                                float pk = array.get(swH, k)
+                                if pk >= ent + gmin and (na(alvo2) or pk < alvo2)
+                                    alvo2 := pk
+                        else if d == -1 and array.size(swL) > 0
+                            for k = 0 to array.size(swL) - 1
+                                float pk = array.get(swL, k)
+                                if pk <= ent - gmin and (na(alvo2) or pk > alvo2)
+                                    alvo2 := pk
+                        if not na(alvo2) and (riscoMax <= 0 or (risco0 + spreadUSD) * unidades <= riscoMax)
+                            alvo := alvo2
+                            rr := (math.abs(alvo2 - ent) - spreadUSD) / (risco0 + spreadUSD)
+                            ok := true
+                            liq := true
                     int sc = (f_pd(d) ? 1 : 0) + (b4 == d ? 1 : 0) + (b1 == d ? 1 : 0) + ((f_ov(h4Mn, h4Mx, h4D, d, mn, mx) or f_ov(h1Mn, h1Mx, h1D, d, mn, mx)) ? 1 : 0) + (f_conf(d, mn, mx) ? 1 : 0) + (ultQ == d ? 1 : 0)
                     if sc > bSc or (sc == bSc and dist < bDist)
                         achou := true
@@ -413,7 +436,8 @@ f_cand(int d) =>
                         bDist := dist
                         bOk := ok
                         bIdx := array.get(zIdx, i)
-    [achou, bMn, bMx, bEnt, bStp, bAlvo, bRR, bSc, bDist, bOk, bIdx]
+                        bLiq := liq
+    [achou, bMn, bMx, bEnt, bStp, bAlvo, bRR, bSc, bDist, bOk, bIdx, bLiq]
 
 // ===== AMD (porta de lib/smc/amd.mjs; so calculado na ultima barra) =====
 f_amd() =>
@@ -790,12 +814,12 @@ f_trace(bool ach, float ent, float stp, float alvo, float rr, string nome, color
         array.push(dB, label.new(bar_index + 26, stp, "STOP " + f_fmt(stp), style=label.style_label_left, color=color.new(color.red, 40), textcolor=color.white, size=size.tiny))
         array.push(dB, label.new(bar_index + 26, alvo, "TP " + f_fmt(alvo), style=label.style_label_left, color=color.new(color.green, 40), textcolor=color.white, size=size.tiny))
 
-f_cand_show(bool ach, int d, float mn, float mx, float ent, float stp, float alvo, float rr, int sc, bool ok, int idx, int row) =>
+f_cand_show(bool ach, int d, float mn, float mx, float ent, float stp, float alvo, float rr, int sc, bool ok, int idx, bool liq, int row) =>
     color cor = d == 1 ? color.green : color.red
     string lado = d == 1 ? "COMPRA" : "VENDA"
     table.cell(painelM, 0, row, "Entrada " + lado, text_color=color.white, text_size=size.small)
     if ach
-        string st = ok ? "APROVADA" : (na(rr) ? "sem alvo (nao entrar)" : "RR 1:" + str.tostring(rr, "#.0") + " < " + str.tostring(minRR, "#.0") + " (nao entrar)")
+        string st = ok ? (liq ? "APROVADA (alvo na liquidez seguinte)" : "APROVADA") : (na(rr) ? "sem alvo (nao entrar)" : "RR 1:" + str.tostring(rr, "#.0") + " < " + str.tostring(minRR, "#.0") + " (nao entrar)")
         array.push(hBx, box.new(math.max(idx, bar_index - 300), mx, bar_index + 25, mn, border_color=cor, border_width=2, bgcolor=color.new(cor, 75), text="ENTRADA " + lado + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=color.white, text_size=size.small, text_halign=text.align_right))
         if not na(alvo) and not na(rr)
             f_trace(true, ent, stp, alvo, rr, "ENTRADA " + lado, cor)
@@ -832,10 +856,10 @@ if barstate.islast
         f_draw_htf(h4Mn, h4Mx, h4D, h4Tp, "H4", color.purple, nHtf)
     if mostraH1
         f_draw_htf(h1Mn, h1Mx, h1D, h1Tp, "H1", color.aqua, nHtf)
-    [cV, cvMn, cvMx, cvEnt, cvStp, cvAlvo, cvRR, cvSc, cvDist, cvOk, cvIdx] = f_cand(-1)
-    [cC, ccMn, ccMx, ccEnt, ccStp, ccAlvo, ccRR, ccSc, ccDist, ccOk, ccIdx] = f_cand(1)
-    f_cand_show(cC, 1, ccMn, ccMx, ccEnt, ccStp, ccAlvo, ccRR, ccSc, ccOk, ccIdx, 3)
-    f_cand_show(cV, -1, cvMn, cvMx, cvEnt, cvStp, cvAlvo, cvRR, cvSc, cvOk, cvIdx, 4)
+    [cV, cvMn, cvMx, cvEnt, cvStp, cvAlvo, cvRR, cvSc, cvDist, cvOk, cvIdx, cvLiq] = f_cand(-1)
+    [cC, ccMn, ccMx, ccEnt, ccStp, ccAlvo, ccRR, ccSc, ccDist, ccOk, ccIdx, ccLiq] = f_cand(1)
+    f_cand_show(cC, 1, ccMn, ccMx, ccEnt, ccStp, ccAlvo, ccRR, ccSc, ccOk, ccIdx, ccLiq, 3)
+    f_cand_show(cV, -1, cvMn, cvMx, cvEnt, cvStp, cvAlvo, cvRR, cvSc, cvOk, cvIdx, cvLiq, 4)
     box.delete(rngBH)
     box.delete(rngBL)
     line.delete(rngLM)
