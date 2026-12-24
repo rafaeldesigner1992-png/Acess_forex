@@ -161,3 +161,8 @@ SMC base, sinal em 08:00-11:30 NY, RR liquido >= 3, M5. Ouro (spread 0,60) por a
 ## Alvo curto fixo ("consolidacao"): TP liquido de US$ 0,20 a 5 por onca, stop estrutural, Toquio/HK/Londres, spread 0,60
 
 6543 operacoes, 3 anos. Acerto real x acerto de equilibrio (total): P 0,20: 55,4% x 90,8% | 0,30: 54,6% x 87,0% | 0,50: 52,9% x 80,4% | 2: 42,2% x 53,0% | 3: 37,0% x 43,8% | 5: 29,5% x 32,9%. Expectativa por onca: -0,96 / -0,92 / -0,86 / -0,54 / -0,42 / -0,29. Nenhum ano ficou positivo; nenhuma variante atende a regra. Stop estrutural medio: US$ 1,00 (2024), 2,02 (2025), 4,28 (2026) por onca. Alvo curto sobe o acerto mas o acerto exigido sobe mais: o spread (0,60) passa do proprio alvo quando P < 0,60.
+
+## Confluencia SMC + zonas de Elliott (50-78,6% da ultima perna), XAUUSD/BTC/US30/JP225, M5, 3 anos, todas as horas — NAO atende
+
+Interpretacao mecanica minha (a confirmar com o grupo do usuario). Spreads: XAU 0,60 (medido), BTC 25, US30 3, JP225 10 (suposicoes).
+Controle C0 (sem confluencia): 4546 fechadas, -0,05 R, PF 0,94. E1 (confluencia 50-78,6): 410 fechadas, +0,10 R, PF 1,13, p 0,19, positivos 2/4 (US30 +0,35 em 95; JP225 +0,16 em 92; XAU -0,03 em 77; BTC -0,04 em 146). E2 (61,8-78,6): 259 fechadas, +0,06, 4/4 positivos, amostra insuficiente. E3 (TP fixo 2R): 8434, -0,14. E1 com spread dobrado: -0,08 (US30 ainda +0,34). Confluencia supera o controle em expectativa mas sem significancia estatistica; US30/JP225 sao hipotese para teste pre-registrado separado.

@@ -1,8 +1,6 @@
 name: Confluencia SMC + Elliott
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/elliott-confluencia]
 jobs:
   ativo:
     runs-on: ubuntu-latest
