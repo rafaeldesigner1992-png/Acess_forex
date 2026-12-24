@@ -186,3 +186,8 @@ Limites: a nota aqui usa os detectores H1/H4 do repo e D1 em UTC, nao os do Pine
 
 scripts/alvo-curto-010.mjs. 6543 operacoes, Toquio/HK/Londres, M5, 3 anos. Stop estrutural medio US$ 24 por operacao no 0,10 lote (US$ 2,40/onca). Expectativa por operacao em US$ (0,10 lote): spread 0,20: alvo US$ 2 -7,26 (acerto 58,8% x 87,9% necessario) | US$ 3 -6,83 | US$ 5 -5,98. Spread 0,40: -8,38 | -7,98 | -7,24. PF 0,12 a 0,32. Resultado acumulado de 3 anos no spread 0,20: -US$ 47 mil a -US$ 39 mil. Com spread real menor o resultado melhora um pouco, mas o acerto necessario (76 a 88%) e muito maior que o real (56 a 59%). Margem observada no Exness demo: ~US$ 18,2 por 0,01 lote, ou seja ~US$ 182 por 0,10 lote.
 
+## BTCUSD, ultimos 60 dias (25/10 a 24/12/2026), 6 saidas sobre os mesmos sinais do SMC base (RR liquido >= 3) - descritivo
+
+scripts/btc-saidas.mjs. Lote 0,01 BTC (US$ 1 de lucro liquido = US$ 100 de preco + spread). 24h, sem limite de risco. Spread 25 (suposto): 67 sinais, stop medio US$ 1,00, alvo medio US$ 6,77. Total em US$: TP/SL do script +65,12 (PF 2,16, acerto 28%, pior queda 17,84) | sai em 1: -1,76 | sai em 2: +22,65 | sai em 3: +11,13 | trailing 1R: +7,68 | parcial 1,5 + SL na entrada: +21,60. Spread 6,4: 125 sinais; +76,38 | +5,59 | +31,59 | +16,87 | +33,78 | +34,51. Janelas do ouro (12 sinais, spread 25): TP/SL +6,38, demais negativas. Config do ouro sem ajuste (spread 0,65, U=1, risco max US$ 4): 0 sinais, pois o stop do BTC passa de US$ 4.
+Cautela: 60 dias, uma fase de mercado, 67 operacoes (19 ganhas). Em 3 anos o SMC base no BTC deu negativo nos testes anteriores (MTF: 0/4 ativos positivos; Elliott C0 -0,25 R no BTC). Nao e evidencia de vantagem.
+
