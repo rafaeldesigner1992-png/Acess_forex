@@ -3,6 +3,7 @@
   var ITENS = [
     ['/', '📡', 'Radar'],
     ['/probabilidade.html', '📊', 'Estatisticas'],
+    ['/fluxo-btc.html', '₿', 'BTC'],
     ['/sistema.html', '🧭', 'Sistema']
   ];
   var atual = location.pathname === '/index.html' ? '/' : location.pathname;
