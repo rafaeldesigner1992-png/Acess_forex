@@ -1,7 +1,5 @@
 name: Modelo SMC em varios ativos (regras fixadas antes)
 on:
-  push:
-    branches: ['feat/smc-multi']
   workflow_dispatch:
 jobs:
   ativo:

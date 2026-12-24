@@ -119,3 +119,16 @@ Rodada 2 (afrouxa horario e vies; o nucleo SMC permanece):
 | P3 sem premio/desconto, RR >= 3 | 147 | 15,7% | -0,20 | 0,94 |
 
 Em P2/P3 o acerto (16-18%) fica abaixo do ponto de equilibrio (~29% para RR 2,45) e abaixo do aleatorio com o mesmo RR; nao e um achado (nao foi uma hipotese fixada antes), apenas uma observacao. A sequencia completa do manual aparece ~0,4 vez por semana, por isso nao da para validar no ouro M5 isolado; o proximo passo e testar o mesmo modelo, com regras fixadas antes, em varios ativos (EURUSD, GBPUSD, USDJPY, BTCUSD) para ter amostra.
+
+## Modelo SMC "de manual" em 5 ativos (M5, 2024-01-01 a 2026-12-10, Dukascopy, todas as horas)
+
+Regras fixadas antes: 4 variantes; achado so com >= 300 fechadas, expectativa > 0, PF >= 1,15, p < 0,05/17 e expectativa > 0 em >= 3 dos 5 ativos. Spreads supostos (Exness Standard): XAUUSD 0,30; EURUSD 0,00012; GBPUSD 0,00015; USDJPY 0,015; BTCUSD 25.
+
+| Variante | Fechadas (5 ativos) | Acerto | Expectativa R | PF | Ativos positivos | p (<= 0) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Q1 premio/desconto, RR >= 2 | 353 | 20,4% | -0,25 | 0,66 | 0/5 | 0,9995 |
+| Q2 sem premio/desconto, RR >= 2 | 909 | 22,1% | -0,18 | 0,75 | 0/5 | 1,0 |
+| Q3 sem premio/desconto, RR >= 3 | 761 | 15,8% | -0,14 | 0,81 | 0/5 | 0,99 |
+| Q4 com vies, RR >= 2 | 84 | 26,2% | -0,09 | 0,87 | 1/5 | amostra insuficiente |
+
+Nenhum achado. O resultado e negativo nos 5 ativos e nao muda com spread dobrado (-0,18 vs -0,19 em Q2): a perda e bruta, nao de custo. O acerto fica abaixo do ponto de equilibrio em todos os ativos. Limites: e uma leitura mecanica do SMC (ha muitas variantes discricionarias: order blocks, estrutura interna x externa, kill zones, saidas parciais), e os spreads sao suposicoes.
