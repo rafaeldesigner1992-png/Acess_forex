@@ -153,3 +153,7 @@ Leitura: a replica fiel gera so ~82 operacoes em 5 ativos x 3 anos (~0,1 por dia
 **Filtro de noticias (bloqueio -30/+15 min em NFP/CPI-like por amplitude da vela das 08:30 NY e FOMC; spread 0,60):** as janelas Toquio/HK/Londres terminam antes das 08:30 NY, entao o filtro nao muda nada nelas (0 sinais bloqueados). Resultado com spread 0,60: Toquio/HK/Londres 321 fechadas, +0,01 R (PF 1,01); Nova York 191, +0,24 R (PF 1,32), com filtro 186, +0,24 R; todas as horas 876, +0,02 R. O +0,24 R de Nova York e hipotese a posteriori (1 de 6 variantes, sem validacao fora da amostra): nao e achado.
 
 **Deriva asiatica comprada (custo 0,70):** J1 00-07 UTC liquido +0,04 (p 0,50); J2 Toquio -0,31 (p 0,65); J3 22(ant)-07 UTC bruto +2,91, liquido +2,21 (p 0,036 > 0,0167, nao atende). O resto do dia (07-24) tambem subiu +1,38 bruto: a amostra e de mercado em alta. Swap e spread mais largo das 22-23 UTC nao entram.
+
+## Janela de Nova York (teste pre-registrado) — NAO CONFIRMADA
+
+SMC base, sinal em 08:00-11:30 NY, RR liquido >= 3, M5. Ouro (spread 0,60) por ano: 2024 -0,12 R (41 fechadas), 2025 +0,28 (76), 2026 +0,41 (74); spread 1,20: +0,11 (107). Outros 4 ativos (amostra nova): 537 fechadas, -0,14 R, PF 0,83, p 0,95, 0/4 positivos (BTC -0,25, USDJPY -0,18, GBPUSD -0,07, EURUSD -0,03). Criterios (1) ouro positivo em cada ano: NAO; (2) spread dobrado > 0: SIM; (3) outros ativos: NAO. O +0,24 R era sorte de amostra/regime (2024 negativo), nao um padrao.

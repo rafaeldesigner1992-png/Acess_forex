@@ -1,8 +1,6 @@
 name: Janela de Nova York pre-registrada
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/ny-preregistrado]
 jobs:
   ativo:
     runs-on: ubuntu-latest
