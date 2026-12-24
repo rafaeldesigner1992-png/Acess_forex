@@ -43,6 +43,7 @@ amdVal    = input.int(60, "Validade da faixa (velas)", minval=10, maxval=150, gr
 gV = "Visual"
 mostraZonas = input.bool(true, "Zonas FVG/OB do M5 — onde o preço costuma reagir", tooltip="Desenha as caixas de FVG (vazio entre velas) e OB (última vela contrária antes de um impulso), mais as invertidas (IFVG e Breaker). São as zonas de entrada do método.", group=gV)
 mostraAMD = input.bool(true, "Faixa AMD — acumulação, manipulação, distribuição", tooltip="Marca a faixa lateral que antecede a varrida de liquidez e a direção provável depois dela.", group=gV)
+focoAmd = input.bool(true, "Modo foco AMD — dentro da faixa AMD, esconde o resto", tooltip="Quando há uma faixa AMD ativa (acumulação, manipulação ou distribuição), esconde Elliott, zonas H4/H1, prêmio e desconto do Diário, zonas FVG/OB do M5, BOS/CHoCH e a caixa de entrada. Ficam só a faixa AMD, a liquidez (BSL/SSL e máxima/mínima do período) e os alvos. Fora da faixa AMD, tudo volta ao normal.", group=gV)
 mostraPainel = input.bool(false, "Painel antigo — estado, vieses, janela, AMD", tooltip="Painel original. O painel de decisão novo já mostra tudo isso; deixe desligado para não poluir.", group=gV)
 
 gE = "Elliott (confluencia SMC + Elliott) - HIPOTESE, NAO validada"
@@ -151,6 +152,8 @@ var box[]   zBox = array.new_box()
 var int[]   obUsados = array.new_int()
 var float[] swH = array.new_float()
 var float[] swL = array.new_float()
+var label[] estrLb = array.new_label()
+var bool focoG = false
 var line lnE = na
 var line lnS = na
 var line lnT = na
@@ -652,13 +655,17 @@ if barstate.isconfirmed
         ultQ := 1
         ultChoch := biasF == -1
         ultQBar := bar_index
-        label.new(bar_index, high, biasF == 1 ? "BOS ▲" : biasF == -1 ? "CHoCH ▲" : "Quebra ▲", style=label.style_label_down, color=biasF == 1 ? color.new(color.blue, 10) : color.new(color.orange, 10), textcolor=color.white, size=size.tiny)
+        array.push(estrLb, label.new(bar_index, high, biasF == 1 ? "BOS ▲" : biasF == -1 ? "CHoCH ▲" : "Quebra ▲", style=label.style_label_down, color=biasF == 1 ? color.new(color.blue, 10) : color.new(color.orange, 10), textcolor=color.white, size=size.tiny))
+        if array.size(estrLb) > 100
+            array.shift(estrLb)
     if mostraEstr and plOk and close < lastPL
         plOk := false
         ultQ := -1
         ultChoch := biasF == 1
         ultQBar := bar_index
-        label.new(bar_index, low, biasF == -1 ? "BOS ▼" : biasF == 1 ? "CHoCH ▼" : "Quebra ▼", style=label.style_label_up, color=biasF == -1 ? color.new(color.blue, 10) : color.new(color.orange, 10), textcolor=color.white, size=size.tiny)
+        array.push(estrLb, label.new(bar_index, low, biasF == -1 ? "BOS ▼" : biasF == 1 ? "CHoCH ▼" : "Quebra ▼", style=label.style_label_up, color=biasF == -1 ? color.new(color.blue, 10) : color.new(color.orange, 10), textcolor=color.white, size=size.tiny))
+        if array.size(estrLb) > 100
+            array.shift(estrLb)
 
     // 1) evoluir zonas existentes (so a partir da vela seguinte a criacao)
     int n = array.size(zMin)
@@ -765,6 +772,7 @@ f_corb(int b) => b == 1 ? color.lime : b == -1 ? color.red : color.gray
 if barstate.islast
     [fase, dAmd, aLo, aHi] = f_amd()
     amdFaseG := fase
+    focoG := focoAmd and fase != "nenhum"
     amdDirG := dAmd
     string faseNome = fase == "A" ? "Acumulação" : fase == "M" ? "Manipulação" : fase == "D" ? "Distribuição" : fase
     box.delete(amdBox)
@@ -850,6 +858,10 @@ f_trace(bool ach, float ent, float stp, float alvo, float rr, string nome, color
         array.push(dB, label.new(bar_index + 26, stp, "STOP " + f_fmt(stp), style=label.style_label_left, color=color.new(color.red, 40), textcolor=color.white, size=size.tiny))
         array.push(dB, label.new(bar_index + 26, alvo, "TP " + f_fmt(alvo), style=label.style_label_left, color=color.new(color.green, 40), textcolor=color.white, size=size.tiny))
 
+f_alvo(float alvo, string nome) =>
+    array.push(dL, line.new(bar_index - 5, alvo, bar_index + 25, alvo, color=color.lime, style=line.style_dashed, width=1))
+    array.push(dB, label.new(bar_index + 26, alvo, nome + " " + f_fmt(alvo), style=label.style_label_left, color=color.new(color.green, 40), textcolor=color.white, size=size.tiny))
+
 f_cand_show(bool ach, int d, float mn, float mx, float ent, float stp, float alvo, float rr, int sc, bool ok, int idx, bool liq, int row) =>
     color cor = d == 1 ? color.green : color.red
     string lado = d == 1 ? "COMPRA" : "VENDA"
@@ -857,9 +869,11 @@ f_cand_show(bool ach, int d, float mn, float mx, float ent, float stp, float alv
         table.cell(painelM, 0, row, "Entrada " + lado, text_color=color.white, text_size=size.small)
     if ach
         string st = ok ? (not liq ? "APROVADA (regra validada)" : sc >= candNota ? "ALVO LONGE (hipotese, so demo)" : "nota baixa (nao entrar)") : (na(rr) ? "sem alvo (nao entrar)" : "RR 1:" + str.tostring(rr, "#.0") + " < " + str.tostring(minRR, "#.0") + " (nao entrar)")
-        if mostraCand
+        if mostraCand and not focoG
             array.push(hBx, box.new(math.max(idx, bar_index - 300), mx, bar_index + 25, mn, border_color=cor, border_width=2, bgcolor=color.new(cor, 75), text="ENTRADA " + lado + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=color.white, text_size=size.small, text_halign=text.align_right))
-        if mostraCand and not na(alvo) and not na(rr)
+        if mostraCand and focoG and not na(alvo)
+            f_alvo(alvo, "ALVO " + lado)
+        if mostraCand and not focoG and not na(alvo) and not na(rr)
             f_trace(true, ent, stp, alvo, rr, "ENTRADA " + lado, cor)
         if mostraMtfTab
             table.cell(painelM, 1, row, f_fmt(mn) + "–" + f_fmt(mx) + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=ok and not liq ? color.lime : ok and liq and sc >= candNota ? color.yellow : color.orange, text_size=size.small)
@@ -897,7 +911,7 @@ if barstate.islast
     line.delete(pdLM)
     label.delete(pdLbP)
     label.delete(pdLbD)
-    if mostraPDd and not na(dRH) and not na(dRL) and dRH > dRL
+    if mostraPDd and not focoG and not na(dRH) and not na(dRL) and dRH > dRL
         float pdM = (dRH + dRL) / 2
         int ini2 = math.max(bar_index - 150, 0)
         pdBP := box.new(ini2, dRH, bar_index + 25, pdM, border_color=color.new(color.red, 60), bgcolor=color.new(color.red, 93))
@@ -905,9 +919,9 @@ if barstate.islast
         pdLM := line.new(ini2, pdM, bar_index + 25, pdM, color=color.new(color.white, 30), style=line.style_dashed)
         pdLbP := label.new(bar_index + 26, (dRH + pdM) / 2, "PRÊMIO D1 (" + str.tostring(pdN) + "d) " + f_fmt(pdM) + "–" + f_fmt(dRH), style=label.style_label_left, color=color.new(color.red, 70), textcolor=color.white, size=size.tiny)
         pdLbD := label.new(bar_index + 26, (dRL + pdM) / 2, "DESCONTO D1 " + f_fmt(dRL) + "–" + f_fmt(pdM), style=label.style_label_left, color=color.new(color.green, 70), textcolor=color.white, size=size.tiny)
-    if mostraH4
+    if mostraH4 and not focoG
         f_draw_htf(h4Mn, h4Mx, h4D, h4Tp, "H4", color.purple, nHtf)
-    if mostraH1
+    if mostraH1 and not focoG
         f_draw_htf(h1Mn, h1Mx, h1D, h1Tp, "H1", color.aqua, nHtf)
     [cV, cvMn, cvMx, cvEnt, cvStp, cvAlvo, cvRR, cvSc, cvDist, cvOk, cvIdx, cvLiq] = f_cand(-1)
     [cC, ccMn, ccMx, ccEnt, ccStp, ccAlvo, ccRR, ccSc, ccDist, ccOk, ccIdx, ccLiq] = f_cand(1)
@@ -926,7 +940,7 @@ if barstate.islast
         rngLM := line.new(ini, rngMid, bar_index + 25, rngMid, color=color.new(color.gray, 20), style=line.style_dashed)
         rngLbH := label.new(bar_index + 26, rngHi, "Máx " + str.tostring(rngN) + " (liquidez compradora) " + f_fmt(rngHi), style=label.style_label_left, color=color.new(color.red, 60), textcolor=color.white, size=size.tiny)
         rngLbL := label.new(bar_index + 26, rngLo, "Mín " + str.tostring(rngN) + " (liquidez vendedora) " + f_fmt(rngLo), style=label.style_label_left, color=color.new(color.green, 60), textcolor=color.white, size=size.tiny)
-    if mostraEll and elOk and not na(zAi) and not na(zBi)
+    if mostraEll and not focoG and elOk and not na(zAi) and not na(zBi)
         elBox := box.new(zBi, elHi, bar_index + 25, elLo, border_color=color.new(color.orange, 15), bgcolor=color.new(color.orange, 88), text="Elliott " + str.tostring(fibLo * 100, "#.#") + "-" + str.tostring(fibHi * 100, "#.#") + "% da perna", text_color=color.orange, text_size=size.small, text_halign=text.align_right)
         elLeg := line.new(zAi, zA, zBi, zB, color=color.orange, style=line.style_dotted, width=2)
     [aV, mnV, mxV, entV, stpV, alvV, rrV, rskV, dsV, tpV, rejV] = f_best(-1)
@@ -952,7 +966,7 @@ if barstate.islast
         bool aprovAlgum = aV or aC
         string estP = timeframe.period != "5" ? "⚠ USE M5" : not emJanela ? "FORA DA JANELA" : sigNow ? "LIBERADO" : aprovAlgum ? "ARMADO" : "AGUARDANDO"
         color corP = timeframe.period != "5" ? color.orange : not emJanela ? color.gray : sigNow ? color.lime : aprovAlgum ? color.orange : color.silver
-        table.cell(painelD, 0, r, syminfo.ticker + " · " + timeframe.period + "m", text_color=color.white, text_size=tamPD, bgcolor=color.new(color.black, 0))
+        table.cell(painelD, 0, r, syminfo.ticker + " · " + timeframe.period + "m" + (focoG ? " · FOCO AMD" : ""), text_color=color.white, text_size=tamPD, bgcolor=color.new(color.black, 0))
         table.cell(painelD, 1, r, estP, text_color=corP, text_size=tamPD, bgcolor=color.new(color.black, 0))
         r += 1
         if pdChk
@@ -1030,3 +1044,27 @@ if barstate.islast
                 array.push(dL, line.new(bar_index - 60, pL, bar_index + 25, pL, color=color.new(color.green, 25), style=line.style_dotted, width=1))
                 array.push(dB, label.new(bar_index + 26, pL, "SSL " + f_fmt(pL), style=label.style_label_left, color=color.new(color.green, 75), textcolor=color.white, size=size.tiny))
                 refL := pL
+
+// ===== Modo foco AMD: esconde ou restaura as camadas desenhadas barra a barra =====
+if barstate.islast
+    int nZ = array.size(zBox)
+    if nZ > 0
+        for i = 0 to nZ - 1
+            box bz = array.get(zBox, i)
+            if not na(bz)
+                color cz = f_cor(array.get(zTipo, i), array.get(zDir, i))
+                box.set_border_color(bz, focoG ? na : color.new(cz, 30))
+                box.set_bgcolor(bz, focoG ? na : (array.get(zTouch, i) ? color.new(cz, 92) : cz))
+    int nE = array.size(estrLb)
+    if nE > 0
+        for i = 0 to nE - 1
+            label le = array.get(estrLb, i)
+            bool ehBos = str.startswith(label.get_text(le), "BOS")
+            label.set_color(le, focoG ? na : color.new(ehBos ? color.blue : color.orange, 10))
+            label.set_textcolor(le, focoG ? na : color.white)
+    if not na(lnE)
+        line.set_color(lnE, focoG ? na : color.white)
+    if not na(lnS)
+        line.set_color(lnS, focoG ? na : color.red)
+    if not na(lnT)
+        line.set_color(lnT, focoG ? na : color.lime)
