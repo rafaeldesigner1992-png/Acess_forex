@@ -53,6 +53,8 @@ elK       = input.int(5, "Perna: pivo com k velas de cada lado", minval=2, maxva
 elMinATR  = input.float(3.0, "Perna minima (x ATR)", step=0.5, group=gE)
 fibLo     = input.float(0.5, "Zona de Elliott: de (fracao da perna)", step=0.05, minval=0.1, maxval=0.9, group=gE)
 fibHi     = input.float(0.786, "Zona de Elliott: ate (fracao da perna)", step=0.01, minval=0.2, maxval=1.0, group=gE)
+mostraEll50 = input.bool(true, "Linha de 50% da perna Elliott — nível de correção mais comum", tooltip="Traça uma linha no nível da fração inicial da zona (50% por padrão) com o preço. Funciona em qualquer tempo gráfico, inclusive M1.", group=gE)
+mostraElEnt = input.bool(true, "Zona de entrada dentro da faixa Elliott — FVG/OB que cruza a faixa", tooltip="Procura a zona FVG/OB ainda não tocada, na mesma direção, que cruza a faixa de Elliott e mais perto do preço. Desenha a parte da zona dentro da faixa com entrada, stop e alvo. HIPÓTESE, não regra validada.", group=gE)
 
 gL = "Liquidez do periodo + estrutura (confluencia) - HIPOTESE, NAO validada"
 mostraRng = input.bool(true, "Liquidez do período — máxima e mínima de N candles", tooltip="Faixas vermelha (máxima) e verde (mínima) onde ficam stops acumulados; o preço costuma ser atraído até elas.", group=gL)
@@ -171,6 +173,10 @@ var bool elOk = false
 var int elDir = 0
 var float elLo = na
 var float elHi = na
+var box elBoxEnt = na
+var line elL50 = na
+var label elLb50 = na
+var label elLbEnt = na
 var box elBox = na
 var line elLeg = na
 var float rngHi = na
@@ -903,6 +909,10 @@ if barstate.islast
     if not na(elLeg)
         line.delete(elLeg)
         elLeg := na
+    box.delete(elBoxEnt)
+    line.delete(elL50)
+    label.delete(elLb50)
+    label.delete(elLbEnt)
     for b in hBx
         box.delete(b)
     array.clear(hBx)
@@ -943,6 +953,33 @@ if barstate.islast
     if mostraEll and not focoG and elOk and not na(zAi) and not na(zBi)
         elBox := box.new(zBi, elHi, bar_index + 25, elLo, border_color=color.new(color.orange, 15), bgcolor=color.new(color.orange, 88), text="Elliott " + str.tostring(fibLo * 100, "#.#") + "-" + str.tostring(fibHi * 100, "#.#") + "% da perna", text_color=color.orange, text_size=size.small, text_halign=text.align_right)
         elLeg := line.new(zAi, zA, zBi, zB, color=color.orange, style=line.style_dotted, width=2)
+        if mostraEll50
+            float n50 = elDir == 1 ? elHi : elLo
+            elL50 := line.new(zBi, n50, bar_index + 25, n50, color=color.orange, width=2)
+            elLb50 := label.new(bar_index + 26, n50, str.tostring(fibLo * 100, "#.#") + "% Elliott " + f_fmt(n50), style=label.style_label_left, color=color.new(color.orange, 30), textcolor=color.white, size=size.tiny)
+        if mostraElEnt
+            float elDist = na
+            int elSel = -1
+            int nZe = array.size(zMin)
+            if nZe > 0
+                for ie = 0 to nZe - 1
+                    if array.get(zDir, ie) == elDir and not array.get(zTouch, ie) and array.get(zMin, ie) <= elHi and array.get(zMax, ie) >= elLo
+                        float dEl = math.abs(close - (array.get(zMin, ie) + array.get(zMax, ie)) / 2)
+                        if na(elDist) or dEl < elDist
+                            elDist := dEl
+                            elSel := ie
+            if elSel >= 0
+                float zeMn = array.get(zMin, elSel)
+                float zeMx = array.get(zMax, elSel)
+                float iMn = math.max(zeMn, elLo)
+                float iMx = math.min(zeMx, elHi)
+                [pEnt, pStp, pAlvo, pRR, pOk] = f_plan(elDir, zeMn, zeMx)
+                color cEl = elDir == 1 ? color.green : color.red
+                elBoxEnt := box.new(math.max(array.get(zIdx, elSel), bar_index - 300), iMx, bar_index + 25, iMn, border_color=cEl, border_width=2, bgcolor=color.new(cEl, 70), text="ENTRADA " + (elDir == 1 ? "COMPRA" : "VENDA") + " na faixa Elliott", text_color=color.white, text_size=size.small, text_halign=text.align_right)
+                string tEnt = "ent " + f_fmt(pEnt) + " · stop " + f_fmt(pStp) + (na(pAlvo) or na(pRR) ? " · sem alvo" : " · alvo " + f_fmt(pAlvo) + " (RR 1:" + str.tostring(pRR, "#.0") + ")")
+                elLbEnt := label.new(bar_index + 26, pEnt, tEnt, style=label.style_label_left, color=color.new(cEl, 30), textcolor=color.white, size=size.tiny)
+            else
+                elLbEnt := label.new(bar_index + 26, (elLo + elHi) / 2, "sem FVG/OB na faixa Elliott", style=label.style_label_left, color=color.new(color.gray, 40), textcolor=color.white, size=size.tiny)
     [aV, mnV, mxV, entV, stpV, alvV, rrV, rskV, dsV, tpV, rejV] = f_best(-1)
     [aC, mnC, mxC, entC, stpC, alvC, rrC, rskC, dsC, tpC, rejC] = f_best(1)
     float liqV = aV ? f_next(liqH, true, stpV) : na
