@@ -96,3 +96,13 @@ test('smcpro: nao quebra em dados curtos e devolve estrutura', () => {
   const r = rodarSmcPro([{ t: 0, o: 1, h: 2, l: 0, c: 1, v: 0 }]);
   assert.deepEqual(r.sinais, []);
 });
+
+test('planejar com alvoFixoRR coloca o alvo em exatamente 2R liquido', async () => {
+  const { planejar } = await import('../lib/smc/plano.mjs');
+  const c = Array.from({ length: 40 }, (_, i) => ({ t: i * 300000, o: 100, h: 101 + (i % 3) * 0.1, l: 99 - (i % 3) * 0.1, c: 100, v: 0 }));
+  const z = { direcao: 'alta', min: 98, max: 99, idx: 20 };
+  const p = planejar(z, c, 39, { spread: 0.3, alvoFixoRR: 2 });
+  assert.ok(p.aprovado);
+  assert.ok(Math.abs((p.ganho - 0.3) / (p.risco + 0.3) - 2) < 1e-9);
+  assert.ok(p.alvo > p.entrada);
+});

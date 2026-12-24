@@ -212,4 +212,30 @@ if (grupo === 'G') {
   relMes('G4 M1, RR liquido >= 2, janelas, spread dobrado (0,60)', um({ minRR: 2, spread: SP * 2, ...J }));
   relMes('G5 M1, RR liquido >= 2, todas as horas', um({ minRR: 2 }));
 }
+if (grupo === 'H') {
+  console.log('\nRR 2:1 DE VERDADE: TP fixo em exatamente 2R liquido (entrada na borda da zona, stop alem da zona, TP = entrada +- 2 x (risco + spread) + spread), sem olhar para swings. Ponto de equilibrio do acerto = 33,3%. Regra fixada antes: adota so se 2025 E 2026 tiverem >= 100 fechadas, expectativa > 0, fator de lucro >= 1,15 e R por semana acima da referencia RR 3 (0,09).');
+  const J = { filtro: ({ t }) => emJanelaOp(t) };
+  const t0 = velas[0].t, t1 = velas.at(-1).t;
+  for (const [nome, o] of [['H1 M5, TP fixo 2R, janelas, spread 0,30', { alvoFixoRR: 2, minRR: 2, ...J }], ['H2 M5, TP fixo 2R, janelas, spread 0,60', { alvoFixoRR: 2, minRR: 2, spread: SP * 2, ...J }], ['H1h M5, TP fixo 2R, todas as horas', { alvoFixoRR: 2, minRR: 2 }]]) {
+    const sn = rodarBacktest(velas, { ...base, ...o }); relatar(nome, sn); linhaFreq(sn, t0, t1);
+  }
+  const de0 = Date.parse('2026-06-01T00:00:00Z');
+  const rm1 = await db.query("select hora, abertura, maxima, minima, fechamento, volume from candles where simbolo = $1 and timeframe = 'M1' and fonte = 'dukascopy' and hora >= $2 order by hora", [CONFIG.simbolo, new Date(de0)]);
+  const m1 = rm1.map((r) => ({ t: new Date(r.hora).getTime(), o: +r.abertura, h: +r.maxima, l: +r.minima, c: +r.fechamento, v: +r.volume || 0 }));
+  const viesM5 = criarViesMultiTF(velas);
+  const mes = (s) => new Date(s.t).toISOString().slice(0, 7);
+  const rel = (nome, sn, ta, tb) => {
+    console.log(`\n== ${nome} ==\nmes | fechados | acerto% | expectativa R | fator lucro`);
+    let pos = 0, n = 0;
+    for (const m of [...new Set(sn.map(mes))].sort()) { const r = resumir(sn.filter((s) => mes(s) === m)); n++; if (+r.expectativaR > 0) pos++; console.log(`${m} | ${r.fechados} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro}`); }
+    const r = resumir(sn);
+    console.log(`TOTAL | ${r.fechados} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro} | pior sequencia ${r.drawdownMaxR} R | meses positivos ${pos}/${n} | IC 95% ${ic95(sn)}`);
+    linhaFreq(sn, ta, tb);
+  };
+  const tb = m1.at(-1).t;
+  rel('H3 CONTROLE M5, TP fixo 2R, janelas, jun-dez/2026', rodarBacktest(velas, { ...base, alvoFixoRR: 2, minRR: 2, ...J }).filter((s) => s.t >= de0), de0, tb);
+  const um = (o) => rodarBacktest(m1, { ...base, janela: 300, maxVelas: 480, tfMin: 1, tf: 'M1', viesFn: viesM5, alvoFixoRR: 2, minRR: 2, ...J, ...o });
+  rel('H4 M1, TP fixo 2R, janelas, spread 0,30', um({}), de0, tb);
+  rel('H5 M1, TP fixo 2R, janelas, spread 0,60', um({ spread: SP * 2 }), de0, tb);
+}
 process.exit(0);
