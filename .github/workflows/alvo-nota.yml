@@ -1,8 +1,6 @@
 name: Alvo US$ 1 e 2 com nota >= 3 (regras fixadas antes)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/alvo-nota]
 jobs:
   rodar:
     runs-on: ubuntu-latest

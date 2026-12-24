@@ -174,3 +174,11 @@ Pre-registrado em scripts/alvo-1-2.mjs. 6543 operacoes (599 dias com operacao). 
 - P=2: spread 0,20 -0,21 (acerto 44,6% x 47,5%) | 0,40 -0,37 | 0,60 -0,54.
 Nenhum ano positivo em nenhum spread (melhor: 2025, P=2, spread 0,20: -0,06, PF 0,94). Fator de lucro 0,40 a 0,81. p(<=0) = 1. Stop estrutural medio por onca: 1,00 (2024), 2,02 (2025), 4,28 (2026): o stop cresce com o preco e o acerto exigido sobe junto. Alvo menor piora (P=1 pior que P=2). Regra de adocao no spread 0,40: NAO atende nas duas variantes.
 
+## Alvo US$ 1 e 2 com nota >= 3 (porta da nota 0-6 do indicador) e janela aberta - NAO atende
+
+Pre-registrado em scripts/alvo-nota.mjs. Mesmos 6543 sinais do teste anterior (Toquio/HK/Londres, M5, 3 anos); nota >= 3 mantem 4502 (69%): a nota e correlacionada com o vies exigido pelo motor, entao filtra pouco. Spread 0,40 (decisivo), expectativa por operacao em US$ (0,01 lote):
+- P=1: todas -0,59 | nota >= 3 -0,60 (2024 -0,34, 2025 -0,44, 2026 -1,06; PF 0,46).
+- P=2: todas -0,37 | nota >= 3 -0,37 (PF 0,70).
+Por faixa de nota (P=2): 0-2 -0,37 | 3 -0,36 | 4-6 -0,40. P=1: -0,56 | -0,60 | -0,60. Nota alta NAO melhora; a faixa mais alta e a pior em 2024 (4-6, P=2: -0,40). Spread 0,20: B -0,46 (P=1) e -0,22 (P=2); 0,60: -0,75 e -0,53. p(<=0)=1 em todas. Regra de adocao: NAO atende.
+Limites: a nota aqui usa os detectores H1/H4 do repo e D1 em UTC, nao os do Pine; o resultado vale para o conceito, nao prova que o painel do TradingView tenha o mesmo desempenho.
+
