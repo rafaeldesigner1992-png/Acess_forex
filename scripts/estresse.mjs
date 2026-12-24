@@ -6,6 +6,10 @@ import * as db from '../lib/db.mjs';
 import { rodarBacktest } from '../lib/backtest/engine.mjs';
 import { rodarSmcPro } from '../lib/backtest/smcpro.mjs';
 import { resumir } from '../lib/backtest/metricas.mjs';
+import { janelasAtivas } from '../lib/sessions.mjs';
+import { readFileSync } from 'node:fs';
+const cfgJ = JSON.parse(readFileSync(new URL('../config/janelas.json', import.meta.url)));
+const sessoes = (t) => janelasAtivas(t, cfgJ.janelas.map((j) => ({ ...j, ativa: true }))).map((j) => j.nome);
 
 const gi = process.argv.indexOf('--grupo');
 const grupo = gi > -1 ? process.argv[gi + 1] : 'A';
@@ -65,5 +69,22 @@ if (grupo === 'C') {
       relatar(`${nome} | so 12h-17h BRT (filtro NY do indicador)`, ny);
     }
   }
+}
+if (grupo === 'D') {
+  console.log('\nTESTE FORA DA AMOSTRA: as hipoteses abaixo nasceram do ano de 2026. Valem so se 2024 E 2025 (anos que NAO as inspiraram) tiverem >= 40 fechadas, expectativa > 0 e fator de lucro >= 1,15.');
+  const fora = (nome, o) => {
+    const sn = rodarBacktest(velas, { ...base, ...o });
+    console.log(`\n== ${nome} ==\nperiodo | fechados | acerto% | expectativa R | fator lucro | pior sequencia R`);
+    let ok = true;
+    for (const a of [2024, 2025, 2026]) {
+      const r = resumir(sn.filter((s) => ano(s) === a));
+      console.log(`${a}${a === 2026 ? ' (ano que inspirou)' : ''} | ${r.fechados} | ${r.taxaAcertoPct} | ${r.expectativaR} | ${r.fatorLucro} | ${r.drawdownMaxR}`);
+      if (a !== 2026 && !(r.fechados >= 40 && r.expectativaR > 0 && r.fatorLucro >= 1.15)) ok = false;
+    }
+    console.log(`IC 95% (total): ${ic95(sn)} | fora da amostra: ${ok ? 'CONFIRMA' : 'NAO confirma'}`);
+  };
+  fora('H1a RR liquido minimo 5', { minRR: 5 });
+  fora('H1b RR liquido minimo 6', { minRR: 6 });
+  fora('H2 so Toquio e Hong Kong', { filtro: ({ t }) => sessoes(t).some((n) => /quio|hong/i.test(n)) });
 }
 process.exit(0);
