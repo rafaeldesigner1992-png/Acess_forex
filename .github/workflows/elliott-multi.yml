@@ -1,0 +1,40 @@
+name: Confluencia SMC + Elliott
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/elliott-confluencia]
+jobs:
+  ativo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        ativo: [XAUUSD, BTCUSD, US30, JP225]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Baixar e testar ${{ matrix.ativo }}
+        run: node scripts/elliott-multi.mjs --ativo ${{ matrix.ativo }} --saida saida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: res-${{ matrix.ativo }}
+          path: saida/${{ matrix.ativo }}.json
+  juntar:
+    needs: ativo
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: res-*
+          path: juntar
+          merge-multiple: true
+      - name: Juntar resultados
+        run: node scripts/elliott-multi.mjs --juntar juntar
