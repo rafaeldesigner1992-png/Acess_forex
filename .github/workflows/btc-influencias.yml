@@ -1,0 +1,14 @@
+name: BTC x outros ativos - lead-lag e filtros (regras fixadas antes)
+on:
+  workflow_dispatch:
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rodar
+        run: node scripts/btc-influencias.mjs
