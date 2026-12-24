@@ -1,7 +1,5 @@
 name: Modelo SMC de manual (regras fixadas antes)
 on:
-  push:
-    branches: ['feat/smc-modelo']
   workflow_dispatch:
 jobs:
   rodar:
@@ -16,4 +14,4 @@ jobs:
         env:
           ENABLE_DB: ${{ vars.ENABLE_DB }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: node scripts/smc-modelo.mjs --so2 --rodada2
+        run: node scripts/smc-modelo.mjs --rodada2

@@ -103,3 +103,19 @@ Regras fixadas antes: sem olhar o futuro (FRED de datas < dia; COT liberado data
 | C2 COT aumento semanal | -3,93 | 0,93 | 47,2% |
 
 Nenhum achado. Os sinais invertidos (R1 e C2) tambem nao sao significativos em teste bilateral (p ~ 0,13) e nao serao tratados como achado: viriam de olhar o resultado depois. Etapa 2 (informativa): o SMC base alinhado ao contexto nao fica claramente melhor que o contra (por exemplo R5: +0,02 R alinhado, +0,01 R contra).
+
+## Modelo SMC "de manual": varredura de liquidez -> MSS -> FVG (lib/smc/modelo.mjs)
+
+Definicao fixada antes (sem olhar o futuro): liquidez = maximas/minimas de swing (k=5) ainda nao tocadas, ou dia anterior e faixa asiatica; varredura = vela rompe o nivel e fecha de volta; MSS = em ate 12 velas, vela de deslocamento (corpo >= 1 ATR) fecha alem do ultimo swing estrutural (k=3); entrada = ordem limite na borda do FVG criado no deslocamento (ou 50%), no premio (venda) ou desconto (compra) da perna, a favor do vies de tempo maior; stop alem do extremo da varredura + 0,1 ATR; alvo = proxima liquidez com RR liquido >= minRR.
+
+Funil em 3 anos de M5: 10.085 varreduras -> 812 com MSS/deslocamento -> 459 com FVG -> 192 em premio/desconto -> 162 com RR >= 2 -> 56 tocadas. Com janelas + vies, restam 8 operacoes (0 vitorias) na rodada 1: amostra insuficiente para qualquer conclusao.
+
+Rodada 2 (afrouxa horario e vies; o nucleo SMC permanece):
+
+| Variante | Fechadas | Acerto | Expectativa R | p (<= 0) |
+| --- | --- | --- | --- | --- |
+| P1 todas as horas, premio/desconto, RR >= 2 | 54 | 13,0% | -0,43 | 0,98 |
+| P2 sem premio/desconto, RR >= 2 | 158 | 18,4% | -0,26 | 0,99 |
+| P3 sem premio/desconto, RR >= 3 | 147 | 15,7% | -0,20 | 0,94 |
+
+Em P2/P3 o acerto (16-18%) fica abaixo do ponto de equilibrio (~29% para RR 2,45) e abaixo do aleatorio com o mesmo RR; nao e um achado (nao foi uma hipotese fixada antes), apenas uma observacao. A sequencia completa do manual aparece ~0,4 vez por semana, por isso nao da para validar no ouro M5 isolado; o proximo passo e testar o mesmo modelo, com regras fixadas antes, em varios ativos (EURUSD, GBPUSD, USDJPY, BTCUSD) para ter amostra.
