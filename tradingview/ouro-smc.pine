@@ -37,7 +37,7 @@ amdAccN   = input.int(24, "Faixa: velas", minval=6, group=gM)
 amdAccATR = input.float(4.0, "Faixa: amplitude maxima (x ATR)", step=0.5, group=gM)
 amdVarr   = input.float(0.1, "Varrida: perfuracao minima (x ATR)", step=0.05, group=gM)
 amdRet    = input.int(3, "Varrida: velas para voltar", minval=1, group=gM)
-amdVal    = input.int(60, "Validade da faixa (velas)", minval=10, max=150, group=gM)
+amdVal    = input.int(60, "Validade da faixa (velas)", minval=10, maxval=150, group=gM)
 
 gV = "Visual"
 mostraZonas = input.bool(true, "Mostrar zonas", group=gV)
