@@ -1,7 +1,5 @@
 name: Estresse (backtest longo, regras fixadas antes)
 on:
-  push:
-    branches: ['feat/estresse-alerta']
   workflow_dispatch:
     inputs:
       ativo:
@@ -14,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        grupo: [E]
+        grupo: [A, B, C, D, E]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
