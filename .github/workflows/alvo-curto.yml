@@ -1,8 +1,6 @@
 name: Alvo curto fixo (consolidacao, regras fixadas antes)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/alvo-curto]
 jobs:
   rodar:
     runs-on: ubuntu-latest
