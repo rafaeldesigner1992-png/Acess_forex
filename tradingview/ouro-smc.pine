@@ -317,7 +317,7 @@ f_draw_htf(float[] mn, float[] mx, int[] dr, int[] tp, string nome, color cor, i
             if best >= 0
                 array.set(usado, best, true)
                 string txt = nome + " " + (array.get(tp, best) == 0 ? "FVG" : "OB") + (array.get(dr, best) == 1 ? " ▲" : " ▼")
-                array.push(hBx, box.new(math.max(bar_index - 150, 0), array.get(mx, best), bar_index + 25, array.get(mn, best), border_color=color.new(cor, 10), bgcolor=color.new(cor, 85), border_style=line.style_dashed, text=txt, text_color=cor, text_size=size.small, text_halign=text.align_left))
+                array.push(hBx, box.new(math.max(bar_index - 150, 0), array.get(mx, best), bar_index + 25, array.get(mn, best), border_color=color.new(cor, 10), bgcolor=color.new(cor, 85), border_style=line.style_dashed, text=txt, text_color=cor, text_size=size.small, text_halign=text.align_right))
 
 // Confluencia de estrutura: ultimo BOS/CHoCH na direcao d E zona em desconto (compra, abaixo de 50% do range) ou premio (venda, acima)
 f_lq(int d, float mn, float mx) => ultQ == d and not na(rngMid) and (d == 1 ? (mn + mx) / 2 < rngMid : (mn + mx) / 2 > rngMid)
@@ -650,7 +650,7 @@ alertcondition(sigNow and sigConf and emJanela, "SMC + Elliott: CONFLUENCIA", "Z
 alertcondition(sigNow and emJanela, "Ouro SMC: LIBERADO", "Sinal liberado no ouro: zona tocada, viés alinhado, RR aprovado, dentro da janela.")
 
 // ===== Faixa AMD e painel (so na ultima barra) =====
-var table painelM = table.new(position.bottom_right, 2, 3, bgcolor=color.new(color.black, 20), border_width=1)
+var table painelM = table.new(position.bottom_center, 2, 3, bgcolor=color.new(color.black, 20), border_width=1)
 var table painel = table.new(position.top_right, 2, 10, bgcolor=color.new(color.black, 20), border_width=1)
 var box amdBox = na
 var label amdLbl = na
