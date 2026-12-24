@@ -198,6 +198,8 @@ f_best(int d) =>
     float bRisco = na
     float bDist = na
     int bTipo = 0
+    string rej = ""
+    float rejRR = na
     float atr = nz(atrS)
     int n = array.size(zMin)
     if n > 0
@@ -219,7 +221,12 @@ f_best(int d) =>
                         bRisco := (math.abs(ent - stp) + spreadUSD) * unidades
                         bDist := dist
                         bTipo := array.get(zTipo, i)
-    [achou, bMn, bMx, bEnt, bStp, bAlvo, bRR, bRisco, bDist, bTipo]
+                    else if not ok and (rej == "" or (not na(rr) and (na(rejRR) or rr > rejRR)))
+                        rejRR := rr
+                        float rsk = (math.abs(ent - stp) + spreadUSD) * unidades
+                        string zt0 = str.tostring(mn, format.mintick) + "–" + str.tostring(mx, format.mintick)
+                        rej := na(alvo) ? zt0 + ": sem swing de alvo" : rr < minRR ? zt0 + ": RR " + str.tostring(rr, "#.0") + " (< " + str.tostring(minRR, "#.0") + ")" : zt0 + ": risco US$ " + str.tostring(rsk, "#.0") + " (> " + str.tostring(riscoMax, "#.0") + ")"
+    [achou, bMn, bMx, bEnt, bStp, bAlvo, bRR, bRisco, bDist, bTipo, rej]
 
 // ===== AMD (porta de lib/smc/amd.mjs; so calculado na ultima barra) =====
 f_amd() =>
@@ -462,13 +469,13 @@ var table tabD = table.new(posD, 2, 19, bgcolor=color.new(color.black, 20), bord
 
 f_fmt(float v) => na(v) ? "—" : str.tostring(v, format.mintick)
 
-f_lado(int r0, int d, string titulo, color cor, bool ach, float mn, float mx, float ent, float stp, float alvo, float rr, float risco, float dist, float liq, int tipo) =>
+f_lado(int r0, int d, string titulo, color cor, bool ach, float mn, float mx, float ent, float stp, float alvo, float rr, float risco, float dist, float liq, int tipo, string rej) =>
     string zt = tipo == 0 ? "FVG" : tipo == 1 ? "OB" : tipo == 2 ? "IFVG" : "BREAKER"
     color fundo = color.new(cor, 85)
     table.cell(tabD, 0, r0, titulo, text_color=cor, text_size=size.small, bgcolor=fundo)
     table.cell(tabD, 1, r0, ach ? zt + " " + f_fmt(mn) + "–" + f_fmt(mx) + " (a " + f_fmt(dist) + ")" : "sem zona aprovada ao alcance", text_color=color.white, text_size=size.small, bgcolor=fundo)
-    table.cell(tabD, 0, r0 + 1, "Entrada", text_color=color.silver, text_size=size.small)
-    table.cell(tabD, 1, r0 + 1, ach ? f_fmt(ent) : "—", text_color=color.white, text_size=size.small)
+    table.cell(tabD, 0, r0 + 1, ach ? "Entrada" : "Por que nao", text_color=color.silver, text_size=size.small)
+    table.cell(tabD, 1, r0 + 1, ach ? f_fmt(ent) : (rej == "" ? "nenhuma zona ao alcance" : rej), text_color=ach ? color.white : color.orange, text_size=size.small)
     table.cell(tabD, 0, r0 + 2, "Stop (alem da zona)", text_color=color.silver, text_size=size.small)
     table.cell(tabD, 1, r0 + 2, ach ? f_fmt(stp) : "—", text_color=color.red, text_size=size.small)
     table.cell(tabD, 0, r0 + 3, "TP (swing)", text_color=color.silver, text_size=size.small)
@@ -495,16 +502,16 @@ f_trace(bool ach, float ent, float stp, float alvo, float rr, string nome, color
 if barstate.islast
     f_clr_l(dL)
     f_clr_b(dB)
-    [aV, mnV, mxV, entV, stpV, alvV, rrV, rskV, dsV, tpV] = f_best(-1)
-    [aC, mnC, mxC, entC, stpC, alvC, rrC, rskC, dsC, tpC] = f_best(1)
+    [aV, mnV, mxV, entV, stpV, alvV, rrV, rskV, dsV, tpV, rejV] = f_best(-1)
+    [aC, mnC, mxC, entC, stpC, alvC, rrC, rskC, dsC, tpC, rejC] = f_best(1)
     float liqV = aV ? f_next(liqH, true, stpV) : na
     float liqC = aC ? f_next(liqL, false, stpC) : na
 
     if mostraDirec
         table.cell(tabD, 0, 0, timeframe.period != "5" ? "⚠ use M5" : "DIRECIONAMENTO", text_color=timeframe.period != "5" ? color.orange : color.aqua, text_size=size.small, bgcolor=color.new(color.black, 0))
         table.cell(tabD, 1, 0, f_fmt(close) + (emJanela ? " | janela aberta" : " | FORA da janela"), text_color=emJanela ? color.lime : color.gray, text_size=size.small, bgcolor=color.new(color.black, 0))
-        f_lado(1, -1, "🔴 VENDA", color.red, aV, mnV, mxV, entV, stpV, alvV, rrV, rskV, dsV, liqV, tpV)
-        f_lado(9, 1, "🟢 COMPRA", color.green, aC, mnC, mxC, entC, stpC, alvC, rrC, rskC, dsC, liqC, tpC)
+        f_lado(1, -1, "🔴 VENDA", color.red, aV, mnV, mxV, entV, stpV, alvV, rrV, rskV, dsV, liqV, tpV, rejV)
+        f_lado(9, 1, "🟢 COMPRA", color.green, aC, mnC, mxC, entC, stpC, alvC, rrC, rskC, dsC, liqC, tpC, rejC)
         table.cell(tabD, 0, 17, "BSL (acima)", text_color=color.new(color.red, 20), text_size=size.small)
         table.cell(tabD, 1, 17, f_liq_txt(liqH, true), text_color=color.white, text_size=size.small)
         table.cell(tabD, 0, 18, "SSL (abaixo)", text_color=color.new(color.green, 20), text_size=size.small)
