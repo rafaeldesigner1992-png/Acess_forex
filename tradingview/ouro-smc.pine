@@ -537,7 +537,8 @@ rngHi := ta.highest(high, rngN)
 rngLo := ta.lowest(low, rngN)
 rngMid := (rngHi + rngLo) / 2
 float vMa = ta.sma(volume, volN)
-float rv5 = vMa > 0 ? ta.sma(volume, 5) / vMa : na
+float vMa5 = ta.sma(volume, 5)
+float rv5 = vMa > 0 ? vMa5 / vMa : na
 dPos := na(dRH) or na(dRL) or dRH <= dRL ? na : (close - dRL) / (dRH - dRL)
 
 if barstate.isconfirmed
