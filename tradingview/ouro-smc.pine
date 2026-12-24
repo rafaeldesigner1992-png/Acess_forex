@@ -103,7 +103,7 @@ var bool plOk = false
 f_sweep(float[] arr, bool acima) =>
     int sz = array.size(arr)
     if sz > 0
-        for i = sz - 1 to 0 by -1
+        for i = sz - 1 to 0
             float p = array.get(arr, i)
             if acima ? high > p : low < p
                 array.remove(arr, i)
@@ -255,13 +255,13 @@ f_amd() =>
             int vOff = -1
             int vDir = 0
             bool rompeu = false
-            for off = e - 1 to 0 by -1
+            for off = e - 1 to 0
                 bool baixou = low[off] < mnE - amdVarr * a
                 bool subiu = high[off] > mxE + amdVarr * a
                 if baixou or subiu
                     int dd = baixou and subiu ? (close[off] >= mid ? 1 : -1) : baixou ? 1 : -1
                     bool voltou = false
-                    for jo = off to math.max(0, off - amdRet) by -1
+                    for jo = off to math.max(0, off - amdRet)
                         if close[jo] >= mnE and close[jo] <= mxE
                             voltou := true
                             break
@@ -280,7 +280,7 @@ f_amd() =>
                 else
                     dir := vDir
                     bool dist = false
-                    for o2 = vOff to 0 by -1
+                    for o2 = vOff to 0
                         if (vDir == 1 and close[o2] > mid) or (vDir == -1 and close[o2] < mid)
                             dist := true
                             break
@@ -342,7 +342,7 @@ if barstate.isconfirmed
     // 1) evoluir zonas existentes (so a partir da vela seguinte a criacao)
     int n = array.size(zMin)
     if n > 0
-        for i = n - 1 to 0 by -1
+        for i = n - 1 to 0
             if array.get(zIdx, i) < bar_index
                 float mn = array.get(zMin, i)
                 float mx = array.get(zMax, i)
