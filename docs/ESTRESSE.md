@@ -157,3 +157,7 @@ Leitura: a replica fiel gera so ~82 operacoes em 5 ativos x 3 anos (~0,1 por dia
 ## Janela de Nova York (teste pre-registrado) — NAO CONFIRMADA
 
 SMC base, sinal em 08:00-11:30 NY, RR liquido >= 3, M5. Ouro (spread 0,60) por ano: 2024 -0,12 R (41 fechadas), 2025 +0,28 (76), 2026 +0,41 (74); spread 1,20: +0,11 (107). Outros 4 ativos (amostra nova): 537 fechadas, -0,14 R, PF 0,83, p 0,95, 0/4 positivos (BTC -0,25, USDJPY -0,18, GBPUSD -0,07, EURUSD -0,03). Criterios (1) ouro positivo em cada ano: NAO; (2) spread dobrado > 0: SIM; (3) outros ativos: NAO. O +0,24 R era sorte de amostra/regime (2024 negativo), nao um padrao.
+
+## Alvo curto fixo ("consolidacao"): TP liquido de US$ 0,20 a 5 por onca, stop estrutural, Toquio/HK/Londres, spread 0,60
+
+6543 operacoes, 3 anos. Acerto real x acerto de equilibrio (total): P 0,20: 55,4% x 90,8% | 0,30: 54,6% x 87,0% | 0,50: 52,9% x 80,4% | 2: 42,2% x 53,0% | 3: 37,0% x 43,8% | 5: 29,5% x 32,9%. Expectativa por onca: -0,96 / -0,92 / -0,86 / -0,54 / -0,42 / -0,29. Nenhum ano ficou positivo; nenhuma variante atende a regra. Stop estrutural medio: US$ 1,00 (2024), 2,02 (2025), 4,28 (2026) por onca. Alvo curto sobe o acerto mas o acerto exigido sobe mais: o spread (0,60) passa do proprio alvo quando P < 0,60.
