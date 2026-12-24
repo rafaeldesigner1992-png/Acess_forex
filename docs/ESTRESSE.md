@@ -88,3 +88,18 @@ Regras fixadas antes: entrada a mercado, TP fixo em 2R liquido, 1 operacao por v
 | Z8 reversao ao VWAP | 3630 | -0,10 | 1,00 | US$ 5,41 |
 
 Nenhuma estrategia classica tem vantagem; o melhor resultado (+0,01 R) e indistinguivel de zero. Com spread 0,60 todas ficam negativas ou nulas. O sistema SMC (+0,03 R, IC -0,17 a +0,24) tambem nao se distingue delas. Os stops de varias (US$ 5 a US$ 31 por onca) nem cabem em banca de US$ 30.
+
+## Contexto macro: juros reais, dolar e COT (767 dias uteis, janela 00-12 UTC)
+
+Regras fixadas antes: sem olhar o futuro (FRED de datas < dia; COT liberado data + 4 dias); estatistica = retorno do ouro nas janelas, diferenca entre dias "altistas" e "baixistas" (a tendencia do periodo se cancela), permutacao; 6 hipoteses => achado so com p < 0,05/6 e diferenca positiva em >= 2 de 3 anos.
+
+| Hipotese | Altista - baixista (US$/oz) | p unilateral | Acerto de direcao |
+| --- | --- | --- | --- |
+| R5 juros reais caindo (5 dias) | +0,26 | 0,46 | 51,6% |
+| R1 juros reais, variacao do dia anterior | -4,09 | 0,93 | 47,4% |
+| D5 dolar caindo (5 dias) | +0,32 | 0,46 | 48,8% |
+| RD juros reais e dolar concordam | +0,78 | 0,42 | 50,8% |
+| C1 COT posicao extrema (contrarian) | -2,46 | 0,74 | 47,4% |
+| C2 COT aumento semanal | -3,93 | 0,93 | 47,2% |
+
+Nenhum achado. Os sinais invertidos (R1 e C2) tambem nao sao significativos em teste bilateral (p ~ 0,13) e nao serao tratados como achado: viriam de olhar o resultado depois. Etapa 2 (informativa): o SMC base alinhado ao contexto nao fica claramente melhor que o contra (por exemplo R5: +0,02 R alinhado, +0,01 R contra).

@@ -1,7 +1,5 @@
 name: Macro (juros reais, dolar, COT; regras fixadas antes)
 on:
-  push:
-    branches: ['feat/macro']
   workflow_dispatch:
 jobs:
   rodar:
