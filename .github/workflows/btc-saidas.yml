@@ -1,8 +1,6 @@
 name: BTC 60 dias - 6 estrategias de saida (regras fixadas antes)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-saidas]
 jobs:
   rodar:
     runs-on: ubuntu-latest
