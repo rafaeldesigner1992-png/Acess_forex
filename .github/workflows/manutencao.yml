@@ -36,6 +36,8 @@ on:
           - backtest-limite-stop
           - backtest-validar
           - alerta-seco
+          - direcionamento-ver
+          - direcionamento-enviar
           - alerta-enviar-teste
           - backtest-varrer-rr
           - exportar-m1-log
@@ -80,6 +82,8 @@ jobs:
             backtest-banco)             node scripts/backtest.mjs --db ;;
             exportar-m1-log)            node scripts/exportar-m1.mjs --de "$DE" --ate "$ATE" ;;
             backtest-varrer-rr)         node scripts/backtest.mjs --db --varrer-rr 3,4,5,6,8 ;;
+            direcionamento-ver)         node scripts/alerta.mjs --seco --direcionamento ;;
+            direcionamento-enviar)      node scripts/alerta.mjs --direcionamento ;;
             alerta-seco)                node scripts/alerta.mjs --seco ;;
             alerta-enviar-teste)        node scripts/alerta.mjs --forcar-janela ;;
             backtest-validar)           node scripts/backtest.mjs --db --validar ;;
