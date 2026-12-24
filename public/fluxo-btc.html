@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BTC — Fluxo</title>
+<style>
+  :root { --bg:#0a0a0f; --surface:#12121a; --gold:#f5c842; --green:#22c55e; --red:#ef4444; --text:#e2e8f0; --muted:#64748b; --border:#1e2235; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,'SF Pro Display',sans-serif; padding:16px; max-width:640px; margin:0 auto; }
+  h1 { color:var(--gold); font-size:18px; margin-bottom:4px; }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:14px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  .card h2 { font-size:11px; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .big { font-size:24px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .row { display:flex; justify-content:space-between; font-size:13px; padding:4px 0; font-variant-numeric:tabular-nums; }
+  .pos { color:var(--green); } .neg { color:var(--red); } .neu { color:var(--muted); }
+  .barra { height:10px; border-radius:5px; background:var(--red); overflow:hidden; margin:6px 0 4px; }
+  .barra i { display:block; height:100%; background:var(--green); }
+  ul { margin:6px 0 0 18px; font-size:13px; } li { margin:3px 0; }
+  .nota { color:var(--muted); font-size:11px; margin-top:14px; line-height:1.5; }
+</style>
+</head>
+<body>
+<h1>BTC — Fluxo em tempo real</h1>
+<div class="sub" id="sub">Carregando…</div>
+<div id="c"></div>
+<p class="nota">Dados da OKX (perpétuo BTC-USDT), não da Exness: o preço acompanha, o volume é de outro mercado. A leitura do fluxo é uma <b>hipótese ainda não validada em teste</b>: use como contexto junto do sinal do indicador, na conta demo. Ferramenta de apoio, não recomendação.</p>
+<script>
+const n = (v, d = 0) => v === null || v === undefined ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const usd = v => v === null || v === undefined ? '—' : 'US$ ' + (v >= 1e6 ? n(v / 1e6, 2) + ' mi' : v >= 1e3 ? n(v / 1e3, 0) + ' mil' : n(v, 0));
+function barra(p) { if (p === null || p === undefined) return ''; const x = Math.round(p * 100); return `<div class="barra"><i style="width:${x}%"></i></div><div class="row"><span class="pos">Compra ${x}%</span><span class="neg">Venda ${100 - x}%</span></div>`; }
+async function carregar() {
+  try {
+    const d = await (await fetch('/api/fluxo-btc', { cache: 'no-store' })).json();
+    if (d.error) throw new Error(d.detail || d.error);
+    const l = d.leitura || {}; const cls = l.vies === 'compra' ? 'pos' : l.vies === 'venda' ? 'neg' : 'neu';
+    const nome = l.vies === 'compra' ? 'Fluxo comprador' : l.vies === 'venda' ? 'Fluxo vendedor' : 'Fluxo neutro';
+    let h = `<div class="card"><h2>Leitura do fluxo (hipótese)</h2><div class="big ${cls}">${nome}</div><ul>${(l.notas || []).map(x => `<li>${x}</li>`).join('') || '<li>Sem sinal forte agora.</li>'}</ul></div>`;
+    if (d.preco) { const v = (d.preco.ultimo / d.preco.abertura24h - 1) * 100; h += `<div class="card"><h2>Preço (OKX)</h2><div class="big">US$ ${n(d.preco.ultimo, 1)}</div><div class="row"><span>24h</span><span class="${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '+' : ''}${n(v, 2)}%</span></div></div>`; }
+    if (d.taker) h += `<div class="card"><h2>Compra x venda agressiva</h2><div class="row"><span>Últimos 5 min</span><span></span></div>${barra(d.taker.compra_pct_5m)}<div class="row"><span>Últimos 15 min</span><span></span></div>${barra(d.taker.compra_pct_15m)}<div class="row"><span>Última hora</span><span></span></div>${barra(d.taker.compra_pct_1h)}</div>`;
+    if (d.liquidacoes) { const q = d.liquidacoes; h += `<div class="card"><h2>Liquidações</h2><div class="row"><span>Longs liquidados (30 min)</span><span class="neg">${usd(q.long_usd_30m)}</span></div><div class="row"><span>Shorts liquidados (30 min)</span><span class="pos">${usd(q.short_usd_30m)}</span></div><div class="row"><span>Longs / shorts (5 min)</span><span>${usd(q.long_usd_5m)} / ${usd(q.short_usd_5m)}</span></div></div>`; }
+    if (d.funding || d.oi) h += `<div class="card"><h2>Alavancagem</h2>${d.funding ? `<div class="row"><span>Funding atual</span><span>${n(d.funding.atual_pct, 4)}%</span></div>` : ''}${d.oi ? `<div class="row"><span>Open interest</span><span>${usd(d.oi.usd)}</span></div><div class="row"><span>Variação em 1 h</span><span>${d.oi.var_1h_pct === null ? '—' : (d.oi.var_1h_pct >= 0 ? '+' : '') + n(d.oi.var_1h_pct, 2) + '%'}</span></div>` : ''}</div>`;
+    if ((d.indisponivel || []).length) h += `<p class="nota">Indisponível agora: ${d.indisponivel.join(', ')}.</p>`;
+    document.getElementById('c').innerHTML = h;
+    document.getElementById('sub').textContent = 'Atualizado às ' + new Date(d.timestamp).toLocaleTimeString('pt-BR') + ' · a cada 15 s';
+  } catch (e) { document.getElementById('sub').textContent = 'Erro: ' + e.message; }
+}
+carregar(); setInterval(carregar, 15000);
+</script>
+<script src="/menu.js"></script>
+</body>
+</html>
