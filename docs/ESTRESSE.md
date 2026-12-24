@@ -191,3 +191,12 @@ scripts/alvo-curto-010.mjs. 6543 operacoes, Toquio/HK/Londres, M5, 3 anos. Stop 
 scripts/btc-saidas.mjs. Lote 0,01 BTC (US$ 1 de lucro liquido = US$ 100 de preco + spread). 24h, sem limite de risco. Spread 25 (suposto): 67 sinais, stop medio US$ 1,00, alvo medio US$ 6,77. Total em US$: TP/SL do script +65,12 (PF 2,16, acerto 28%, pior queda 17,84) | sai em 1: -1,76 | sai em 2: +22,65 | sai em 3: +11,13 | trailing 1R: +7,68 | parcial 1,5 + SL na entrada: +21,60. Spread 6,4: 125 sinais; +76,38 | +5,59 | +31,59 | +16,87 | +33,78 | +34,51. Janelas do ouro (12 sinais, spread 25): TP/SL +6,38, demais negativas. Config do ouro sem ajuste (spread 0,65, U=1, risco max US$ 4): 0 sinais, pois o stop do BTC passa de US$ 4.
 Cautela: 60 dias, uma fase de mercado, 67 operacoes (19 ganhas). Em 3 anos o SMC base no BTC deu negativo nos testes anteriores (MTF: 0/4 ativos positivos; Elliott C0 -0,25 R no BTC). Nao e evidencia de vantagem.
 
+
+## BTC x XAU/US30/NAS100/JP225/EURUSD/USDJPY/ETH, 12 meses M5 (30/12/2025 a 24/12/2026) - lead-lag e filtro no motor - NENHUM FILTRO ATENDE
+
+scripts/btc-influencias.mjs, regras fixadas antes do resultado (Bonferroni, 7 ativos). ~103 mil velas de BTC.
+- A) Lead-lag M5: correlacao no MESMO candle e forte (ETH 0,86 | NAS100 0,42 | JP225 0,34 | US30 0,32 | XAU 0,24 | EURUSD 0,15 | USDJPY -0,05), mas com defasagem k>=1 em qualquer direcao |r| <= 0,013. Nenhuma relacao "util" (r>=0,03 + sinal estavel). Ninguem lidera o BTC em M5.
+- B) Estabilidade (retorno horario, blocos de 30 dias): indices e ETH sempre positivos (NAS100 0,25 a 0,59; US30 0,15 a 0,54; JP225 0,16 a 0,52; ETH 0,82 a 0,93). XAU 0,01 a 0,48. EURUSD -0,03 a 0,40 e USDJPY -0,38 a +0,18: instaveis. Por sessao os indices sobem na sessao dos EUA (NAS100 0,50 vs 0,43 Asia).
+- C) Filtro "a favor do ativo X na ultima 1h" nos 545 sinais SMC do BTC (spread 6,4): vinculo aprendido nos 6 meses iniciais, testado nos 6 finais. Melhores: US30 +0,61 R a favor x +0,02 contra (p 0,075) e USDJPY (invertido) +0,54 x -0,04 (p 0,077); limite 0,007. No treino o mesmo filtro nao mostrou ganho (US30 -0,02 R). Nenhum adotado.
+- D) Volatilidade do BTC: pico 13h-16h UTC (1,5x a media), minimo 4h-6h e 9h-11h (0,8x). Sinais SMC: sessao dos EUA R +0,02 x +0,20 a +0,27 nas demais (descritivo, hipotese a testar).
+- Sinais SMC do BTC com spread 6,4 em 12 meses: treino +0,09 R (PF 1,12), teste +0,28 R (PF 1,37), 545 sinais, 22% de acerto. Positivo, mas depende do spread (um valor medido) e contradiz os testes de 3 anos com spread 25; nao e prova de vantagem.

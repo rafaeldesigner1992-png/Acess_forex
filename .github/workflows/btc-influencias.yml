@@ -1,8 +1,6 @@
 name: BTC x outros ativos - lead-lag e filtros (regras fixadas antes)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-influencias]
 jobs:
   rodar:
     runs-on: ubuntu-latest
