@@ -182,3 +182,7 @@ Pre-registrado em scripts/alvo-nota.mjs. Mesmos 6543 sinais do teste anterior (T
 Por faixa de nota (P=2): 0-2 -0,37 | 3 -0,36 | 4-6 -0,40. P=1: -0,56 | -0,60 | -0,60. Nota alta NAO melhora; a faixa mais alta e a pior em 2024 (4-6, P=2: -0,40). Spread 0,20: B -0,46 (P=1) e -0,22 (P=2); 0,60: -0,75 e -0,53. p(<=0)=1 em todas. Regra de adocao: NAO atende.
 Limites: a nota aqui usa os detectores H1/H4 do repo e D1 em UTC, nao os do Pine; o resultado vale para o conceito, nao prova que o painel do TradingView tenha o mesmo desempenho.
 
+## Alvo curto com 0,10 lote (US$ 2/3/5 por operacao ganha), spread 0,20 e 0,40, stop estrutural - descritivo, NAO atende
+
+scripts/alvo-curto-010.mjs. 6543 operacoes, Toquio/HK/Londres, M5, 3 anos. Stop estrutural medio US$ 24 por operacao no 0,10 lote (US$ 2,40/onca). Expectativa por operacao em US$ (0,10 lote): spread 0,20: alvo US$ 2 -7,26 (acerto 58,8% x 87,9% necessario) | US$ 3 -6,83 | US$ 5 -5,98. Spread 0,40: -8,38 | -7,98 | -7,24. PF 0,12 a 0,32. Resultado acumulado de 3 anos no spread 0,20: -US$ 47 mil a -US$ 39 mil. Com spread real menor o resultado melhora um pouco, mas o acerto necessario (76 a 88%) e muito maior que o real (56 a 59%). Margem observada no Exness demo: ~US$ 18,2 por 0,01 lote, ou seja ~US$ 182 por 0,10 lote.
+

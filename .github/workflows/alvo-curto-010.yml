@@ -1,8 +1,6 @@
 name: Alvo curto 0,10 lote (descritivo)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/alvo-curto-010]
 jobs:
   rodar:
     runs-on: ubuntu-latest
