@@ -43,7 +43,7 @@ amdVal    = input.int(60, "Validade da faixa (velas)", minval=10, maxval=150, gr
 gV = "Visual"
 mostraZonas = input.bool(true, "Mostrar zonas", group=gV)
 mostraAMD   = input.bool(true, "Mostrar faixa AMD", group=gV)
-mostraPainel= input.bool(true, "Mostrar painel", group=gV)
+mostraPainel= input.bool(false, "Mostrar painel antigo (Estado, vieses, janela, AMD)", group=gV)
 
 gE = "Elliott (confluencia SMC + Elliott) - HIPOTESE, NAO validada"
 mostraEll = input.bool(true, "Mostrar zona de Elliott (retracao da ultima perna)", group=gE)
@@ -68,6 +68,18 @@ nHtf      = input.int(3, "Zonas H4/H1 mostradas (as mais proximas do preco)", mi
 candDist  = input.float(6.0, "Zona de entrada candidata: ate (x ATR) do preco", step=0.5, minval=1.0, group=gT)
 candNota  = input.int(3, "Zona de entrada: nota minima (0-6) para aceitar o alvo na liquidez seguinte", minval=0, maxval=6, group=gT)
 soPD      = input.bool(false, "Liberar sinal e armada SO a favor do premio/desconto diario (compra em desconto, venda em premio)", group=gT)
+
+gQ = "Painel de decisao (layout) e volume"
+mostraPD2 = input.bool(true, "Painel de decisao (resumo unico)", group=gQ)
+posPD     = input.string(position.top_right, "Posicao do painel de decisao", options=[position.top_left, position.top_right, position.middle_left, position.middle_right, position.bottom_left, position.bottom_right, position.bottom_center], group=gQ)
+tamPD     = input.string(size.small, "Tamanho do texto do painel", options=[size.tiny, size.small, size.normal], group=gQ)
+pdChk     = input.bool(true, "Painel: checklist (janela, vieses, diario, estrutura, Elliott)", group=gQ)
+pdVol     = input.bool(true, "Painel: volume", group=gQ)
+pdEnt     = input.bool(true, "Painel: zonas de entrada (compra e venda)", group=gQ)
+mostraMtfTab = input.bool(false, "Mostrar tabela antiga H4/H1 (no centro inferior)", group=gQ)
+volN      = input.int(20, "Volume: media de N velas", minval=5, maxval=200, group=gQ)
+volBaixo  = input.float(0.7, "Volume BAIXO se as ultimas 5 velas < x da media", step=0.05, minval=0.1, group=gQ)
+volAlto   = input.float(1.3, "Volume ALTO se as ultimas 5 velas > x da media", step=0.05, minval=0.5, group=gQ)
 
 gD = "Direcionamento, liquidez e estrutura"
 mostraDirec = input.bool(true, "Direcionamento (melhor venda e melhor compra)", group=gD)
@@ -524,6 +536,8 @@ pl2 = ta.pivotlow(low, estrK, estrK)
 rngHi := ta.highest(high, rngN)
 rngLo := ta.lowest(low, rngN)
 rngMid := (rngHi + rngLo) / 2
+float vMa = ta.sma(volume, volN)
+float rv5 = vMa > 0 ? ta.sma(volume, 5) / vMa : na
 dPos := na(dRH) or na(dRL) or dRH <= dRL ? na : (close - dRL) / (dRH - dRL)
 
 if barstate.isconfirmed
@@ -818,15 +832,31 @@ f_trace(bool ach, float ent, float stp, float alvo, float rr, string nome, color
 f_cand_show(bool ach, int d, float mn, float mx, float ent, float stp, float alvo, float rr, int sc, bool ok, int idx, bool liq, int row) =>
     color cor = d == 1 ? color.green : color.red
     string lado = d == 1 ? "COMPRA" : "VENDA"
-    table.cell(painelM, 0, row, "Entrada " + lado, text_color=color.white, text_size=size.small)
+    if mostraMtfTab
+        table.cell(painelM, 0, row, "Entrada " + lado, text_color=color.white, text_size=size.small)
     if ach
         string st = ok ? (not liq ? "APROVADA (regra validada)" : sc >= candNota ? "ALVO LONGE (hipotese, so demo)" : "nota baixa (nao entrar)") : (na(rr) ? "sem alvo (nao entrar)" : "RR 1:" + str.tostring(rr, "#.0") + " < " + str.tostring(minRR, "#.0") + " (nao entrar)")
         array.push(hBx, box.new(math.max(idx, bar_index - 300), mx, bar_index + 25, mn, border_color=cor, border_width=2, bgcolor=color.new(cor, 75), text="ENTRADA " + lado + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=color.white, text_size=size.small, text_halign=text.align_right))
         if not na(alvo) and not na(rr)
             f_trace(true, ent, stp, alvo, rr, "ENTRADA " + lado, cor)
-        table.cell(painelM, 1, row, f_fmt(mn) + "–" + f_fmt(mx) + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=ok and not liq ? color.lime : ok and liq and sc >= candNota ? color.yellow : color.orange, text_size=size.small)
+        if mostraMtfTab
+            table.cell(painelM, 1, row, f_fmt(mn) + "–" + f_fmt(mx) + " | nota " + str.tostring(sc) + "/6 | " + st, text_color=ok and not liq ? color.lime : ok and liq and sc >= candNota ? color.yellow : color.orange, text_size=size.small)
     else
-        table.cell(painelM, 1, row, "nenhuma zona ao alcance", text_color=color.gray, text_size=size.small)
+        if mostraMtfTab
+            table.cell(painelM, 1, row, "nenhuma zona ao alcance", text_color=color.gray, text_size=size.small)
+
+var table painelD = table.new(posPD, 2, 20, bgcolor=color.new(color.black, 15), border_width=1)
+f_seta(int b) => b == 1 ? "▲" : b == -1 ? "▼" : "–"
+f_sec(int r, string t) =>
+    table.cell(painelD, 0, r, t, text_color=color.white, text_size=tamPD, bgcolor=color.new(color.blue, 35))
+    table.cell(painelD, 1, r, "", text_size=tamPD, bgcolor=color.new(color.blue, 35))
+f_lin(int r, string a, string b, color c) =>
+    table.cell(painelD, 0, r, a, text_color=color.silver, text_size=tamPD, text_halign=text.align_left)
+    table.cell(painelD, 1, r, b, text_color=c, text_size=tamPD, text_halign=text.align_left)
+f_stat(bool ach, float rr, int sc, bool ok, bool liq) =>
+    not ach ? "sem zona ao alcance" : ok ? (not liq ? "APROVADA (regra validada)" : sc >= candNota ? "ALVO LONGE (hipotese)" : "nota baixa (nao entrar)") : na(rr) ? "sem alvo (nao entrar)" : "RR 1:" + str.tostring(rr, "0.0") + " < " + str.tostring(minRR, "0.0") + " (nao entrar)"
+f_statc(bool ach, int sc, bool ok, bool liq) =>
+    not ach ? color.gray : ok and not liq ? color.lime : ok and liq and sc >= candNota ? color.yellow : color.orange
 
 if barstate.islast
     f_clr_l(dL)
@@ -893,6 +923,59 @@ if barstate.islast
         table.cell(tabD, 1, 18, f_liq_txt(liqL, false), text_color=color.white, text_size=size.small)
         f_trace(aV, entV, stpV, alvV, rrV, "VENDA" + (aV and f_conf(-1, mnV, mxV) ? " ★" : "") + (aV and f_lq(-1, mnV, mxV) ? " ◆" : ""), color.red)
         f_trace(aC, entC, stpC, alvC, rrC, "COMPRA" + (aC and f_conf(1, mnC, mxC) ? " ★" : "") + (aC and f_lq(1, mnC, mxC) ? " ◆" : ""), color.green)
+
+    table.clear(painelD, 0, 0, 1, 19)
+    if mostraPD2
+        int r = 0
+        bool aprovAlgum = aV or aC
+        string estP = timeframe.period != "5" ? "⚠ USE M5" : not emJanela ? "FORA DA JANELA" : sigNow ? "LIBERADO" : aprovAlgum ? "ARMADO" : "AGUARDANDO"
+        color corP = timeframe.period != "5" ? color.orange : not emJanela ? color.gray : sigNow ? color.lime : aprovAlgum ? color.orange : color.silver
+        table.cell(painelD, 0, r, syminfo.ticker + " · " + timeframe.period + "m", text_color=color.white, text_size=tamPD, bgcolor=color.new(color.black, 0))
+        table.cell(painelD, 1, r, estP, text_color=corP, text_size=tamPD, bgcolor=color.new(color.black, 0))
+        r += 1
+        if pdChk
+            f_sec(r, "CHECKLIST")
+            r += 1
+            f_lin(r, "Janela", emJanela ? "✓ " + (wTok ? "Tóquio " : "") + (wHK ? "HK " : "") + (wLon ? "Londres " : "") + (wNY ? "NY" : "") : "✗ fechada", emJanela ? color.lime : color.gray)
+            r += 1
+            f_lin(r, "Viés D1 · H4 · H1", f_seta(bD) + " · " + f_seta(b4) + " · " + f_seta(b1) + "  →  " + f_txt(biasF), f_corb(biasF))
+            r += 1
+            f_lin(r, "Diário " + str.tostring(pdN) + "d", na(dPos) ? "—" : (dPos > 0.5 ? "PRÊMIO " : "DESCONTO ") + str.tostring(dPos * 100, "0") + "%", na(dPos) ? color.gray : dPos > 0.5 ? color.red : color.lime)
+            r += 1
+            f_lin(r, "Estrutura M5", ultQ == 0 ? "—" : (ultChoch ? "CHoCH " : "BOS ") + f_seta(ultQ) + " (" + str.tostring(bar_index - nz(ultQBar)) + " velas)", ultQ == 1 ? color.lime : ultQ == -1 ? color.red : color.gray)
+            r += 1
+            f_lin(r, "Range " + str.tostring(rngN), na(rngMid) ? "—" : (close > rngMid ? "PRÊMIO " : "DESCONTO ") + str.tostring((close - rngLo) / math.max(rngHi - rngLo, syminfo.mintick) * 100, "0") + "%", close > rngMid ? color.red : color.lime)
+            r += 1
+            f_lin(r, "Elliott", elOk ? "zona de " + (elDir == 1 ? "compra" : "venda") + " ativa" : "sem perna", elOk ? color.orange : color.gray)
+            r += 1
+        if pdVol
+            f_sec(r, "VOLUME")
+            r += 1
+            string vTxt = na(rv5) ? "sem dados de volume nesta fonte" : str.tostring(rv5, "0.0") + "x da média · " + (rv5 < volBaixo ? "BAIXO" : rv5 > volAlto ? "ALTO" : "normal")
+            color vCor = na(rv5) ? color.gray : rv5 < volBaixo ? color.red : rv5 > volAlto ? color.lime : color.silver
+            f_lin(r, "Últimas 5 velas", vTxt, vCor)
+            r += 1
+            int tend = biasF != 0 ? biasF : ultQ
+            string vLei = na(rv5) ? "—" : tend == 0 ? "sem tendência definida" : rv5 < volBaixo ? "tendência de " + (tend == 1 ? "alta" : "baixa") + " SEM volume: frágil, pode reverter" : rv5 > volAlto ? "volume confirma a tendência" : "volume normal"
+            f_lin(r, "Leitura", vLei, na(rv5) or tend == 0 ? color.gray : rv5 < volBaixo ? color.orange : rv5 > volAlto ? color.lime : color.silver)
+            r += 1
+        if pdEnt
+            f_sec(r, "ZONAS DE ENTRADA")
+            r += 1
+            f_lin(r, "🟢 COMPRA", cC ? f_fmt(ccMn) + "–" + f_fmt(ccMx) + " · nota " + str.tostring(ccSc) + "/6" : "—", color.white)
+            r += 1
+            f_lin(r, "   status", f_stat(cC, ccRR, ccSc, ccOk, ccLiq), f_statc(cC, ccSc, ccOk, ccLiq))
+            r += 1
+            if cC
+                f_lin(r, "   entr · stop · alvo", f_fmt(ccEnt) + " · " + f_fmt(ccStp) + " · " + f_fmt(ccAlvo), color.silver)
+                r += 1
+            f_lin(r, "🔴 VENDA", cV ? f_fmt(cvMn) + "–" + f_fmt(cvMx) + " · nota " + str.tostring(cvSc) + "/6" : "—", color.white)
+            r += 1
+            f_lin(r, "   status", f_stat(cV, cvRR, cvSc, cvOk, cvLiq), f_statc(cV, cvSc, cvOk, cvLiq))
+            r += 1
+            if cV
+                f_lin(r, "   entr · stop · alvo", f_fmt(cvEnt) + " · " + f_fmt(cvStp) + " · " + f_fmt(cvAlvo), color.silver)
+                r += 1
 
     if mostraLiq
         float refH = close
