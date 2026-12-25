@@ -191,3 +191,112 @@ scripts/alvo-curto-010.mjs. 6543 operacoes, Toquio/HK/Londres, M5, 3 anos. Stop 
 scripts/btc-saidas.mjs. Lote 0,01 BTC (US$ 1 de lucro liquido = US$ 100 de preco + spread). 24h, sem limite de risco. Spread 25 (suposto): 67 sinais, stop medio US$ 1,00, alvo medio US$ 6,77. Total em US$: TP/SL do script +65,12 (PF 2,16, acerto 28%, pior queda 17,84) | sai em 1: -1,76 | sai em 2: +22,65 | sai em 3: +11,13 | trailing 1R: +7,68 | parcial 1,5 + SL na entrada: +21,60. Spread 6,4: 125 sinais; +76,38 | +5,59 | +31,59 | +16,87 | +33,78 | +34,51. Janelas do ouro (12 sinais, spread 25): TP/SL +6,38, demais negativas. Config do ouro sem ajuste (spread 0,65, U=1, risco max US$ 4): 0 sinais, pois o stop do BTC passa de US$ 4.
 Cautela: 60 dias, uma fase de mercado, 67 operacoes (19 ganhas). Em 3 anos o SMC base no BTC deu negativo nos testes anteriores (MTF: 0/4 ativos positivos; Elliott C0 -0,25 R no BTC). Nao e evidencia de vantagem.
 
+
+## BTC: 10 familias de tecnicas, 12 meses (25/12/2025 a 24/12/2026) - NENHUMA APROVADA
+
+scripts/btc-estrategias.mjs, regras fixadas antes (selecao nos 8 meses iniciais, validacao nos 4 finais). Unico ajuste antes dos dados reais: o filtro de queda saiu da selecao (ficou na aprovacao), apos ensaio com dados artificiais.
+
+```
+M5 113652 velas | treino 2025-12-25 a 2026-08-25 | teste ate 2026-12-24
+
+## Variantes testadas: 348 (+ 36 de controle aleatorio), spread 6,4
+
+## 1) Por familia e tempo grafico: PF mediano das 12 variantes (treino | teste | 12 meses) e quantas lucraram nos 12 meses
+Pullback na EMA21 (tendencia) | M5 | PF 0.77 | 0.93 | 0.83 | lucro 0/12 | n mediano 1011
+Pullback na EMA21 (tendencia) | M15 | PF 0.89 | 1.03 | 0.96 | lucro 3/12 | n mediano 1044
+Pullback na EMA21 (tendencia) | M60 | PF 0.89 | 0.95 | 0.92 | lucro 0/12 | n mediano 632
+Cruzamento EMA21/55 | M5 | PF 0.92 | 1.05 | 0.95 | lucro 2/12 | n mediano 965
+Cruzamento EMA21/55 | M15 | PF 0.81 | 0.69 | 0.77 | lucro 0/12 | n mediano 507
+Cruzamento EMA21/55 | M60 | PF 1.16 | 0.96 | 1.09 | lucro 8/12 | n mediano 144
+Rompimento 20 velas (Donchian) | M5 | PF 0.86 | 0.99 | 0.89 | lucro 0/12 | n mediano 1022
+Rompimento 20 velas (Donchian) | M15 | PF 0.84 | 1.00 | 0.91 | lucro 1/12 | n mediano 1012
+Rompimento 20 velas (Donchian) | M60 | PF 0.85 | 1.05 | 0.87 | lucro 0/12 | n mediano 613
+Reversao Bollinger 20/2 | M5 | PF 0.86 | 0.94 | 0.87 | lucro 0/12 | n mediano 1040
+Reversao Bollinger 20/2 | M15 | PF 1.01 | 1.05 | 1.01 | lucro 7/12 | n mediano 1049
+Reversao Bollinger 20/2 | M60 | PF 0.92 | 0.94 | 0.92 | lucro 1/12 | n mediano 504
+Reversao RSI 30/70 | M5 | PF 0.95 | 0.81 | 0.90 | lucro 0/12 | n mediano 967
+Reversao RSI 30/70 | M15 | PF 0.86 | 0.89 | 0.87 | lucro 0/12 | n mediano 628
+Reversao RSI 30/70 | M60 | PF 1.06 | 0.90 | 0.94 | lucro 4/12 | n mediano 242
+MACD a favor da EMA200 | M5 | PF 1.00 | 1.07 | 1.04 | lucro 6/12 | n mediano 1065
+MACD a favor da EMA200 | M15 | PF 1.01 | 0.92 | 0.98 | lucro 5/12 | n mediano 893
+MACD a favor da EMA200 | M60 | PF 0.99 | 0.84 | 0.95 | lucro 1/12 | n mediano 323
+Supertrend 10/3 | M5 | PF 0.82 | 0.88 | 0.83 | lucro 0/12 | n mediano 965
+Supertrend 10/3 | M15 | PF 0.76 | 1.07 | 0.86 | lucro 0/12 | n mediano 593
+Supertrend 10/3 | M60 | PF 0.53 | 1.21 | 0.77 | lucro 1/12 | n mediano 200
+Rompimento da faixa da Asia | M5 | PF 0.86 | 0.65 | 0.77 | lucro 0/12 | n mediano 388
+Rompimento da faixa da Asia | M15 | PF 0.84 | 0.79 | 0.83 | lucro 0/12 | n mediano 372
+SMC: varredura + BOS + FVG | M5 | PF 0.89 | 0.91 | 0.91 | lucro 0/12 | n mediano 777
+SMC: varredura + BOS + FVG | M15 | PF 0.97 | 0.87 | 0.96 | lucro 0/12 | n mediano 391
+SMC: varredura + BOS + FVG | M60 | PF 0.80 | 0.75 | 0.80 | lucro 0/12 | n mediano 96
+SMC: varredura a favor da tendencia | M5 | PF 1.03 | 1.10 | 1.05 | lucro 10/12 | n mediano 1084
+SMC: varredura a favor da tendencia | M15 | PF 0.96 | 1.00 | 1.00 | lucro 5/12 | n mediano 751
+SMC: varredura a favor da tendencia | M60 | PF 0.73 | 1.05 | 0.83 | lucro 0/12 | n mediano 220
+CONTROLE aleatorio | M5 | PF 0.96 | 0.87 | 0.92 | lucro 1/12 | n mediano 1026
+CONTROLE aleatorio | M15 | PF 0.94 | 0.82 | 0.88 | lucro 1/12 | n mediano 951
+CONTROLE aleatorio | M60 | PF 0.96 | 1.07 | 0.99 | lucro 5/12 | n mediano 415
+
+## 2) Medianas por stop, saida e tempo grafico (PF 12 meses | queda US$)
+stop 1: PF 0.79 | queda 92.00 | lucrativas 3/116
+stop 2: PF 0.90 | queda 103.39 | lucrativas 23/116
+stop 3: PF 0.93 | queda 138.05 | lucrativas 28/116
+saida R2: PF 0.89 | queda 106.00 | lucrativas 15/87
+saida R2BE: PF 0.87 | queda 107.20 | lucrativas 12/87
+saida R3: PF 0.90 | queda 116.69 | lucrativas 16/87
+saida R2T24: PF 0.87 | queda 103.86 | lucrativas 11/87
+min 5: PF 0.89 | queda 157.23 | lucrativas 18/120
+min 15: PF 0.89 | queda 120.77 | lucrativas 21/120
+min 60: PF 0.88 | queda 70.58 | lucrativas 15/108
+
+## 3) Sobreajuste: 3 variantes com PF>=1,2 no treino (n>=30); delas 1 seguiram com PF>1 no teste e 0 com PF>=1,2. No total, 109/348 tiveram PF>1 no teste.
+
+## 4) Finalistas (escolhidas SO pelo treino): 5
+
+Reversao RSI 30/70 | M60 | stop US$ 2 | R2T24
+  treino: n 170 acerto 42% PF 1.15 total US$ 28.60 queda US$ 33.31
+  teste:  n 78 acerto 36% PF 0.90 total US$ -10.02 queda US$ 42.00 | p 0.6746
+  12m:    n 248 acerto 40% PF 1.07 total US$ 18.58 queda US$ 42.00
+  spread 10: PF 1.01 total 2.68 | spread 15: PF 0.94 total -17.97
+  REPROVADA
+
+MACD a favor da EMA200 | M5 | stop US$ 3 | R2BE
+  treino: n 816 acerto 28% PF 1.15 total US$ 175.86 queda US$ 89.02
+  teste:  n 422 acerto 24% PF 1.00 total US$ -0.41 queda US$ 63.00 | p 0.5032
+  12m:    n 1238 acerto 27% PF 1.10 total US$ 175.45 queda US$ 109.95
+  spread 10: PF 1.09 total 158.69 | spread 15: PF 1.06 total 104.96
+  REPROVADA
+
+MACD a favor da EMA200 | M15 | stop US$ 2 | R2BE
+  treino: n 663 acerto 27% PF 1.12 total US$ 78.22 queda US$ 74.00
+  teste:  n 331 acerto 24% PF 0.91 total US$ -32.00 queda US$ 78.00 | p 0.7682
+  12m:    n 994 acerto 26% PF 1.05 total US$ 46.22 queda US$ 85.78
+  spread 10: PF 0.99 total -5.86 | spread 15: PF 0.93 total -75.96
+  REPROVADA
+
+MACD a favor da EMA200 | M5 | stop US$ 3 | R3
+  treino: n 594 acerto 28% PF 1.12 total US$ 154.29 queda US$ 84.00
+  teste:  n 305 acerto 28% PF 1.08 total US$ 55.55 queda US$ 91.29 | p 0.2729
+  12m:    n 899 acerto 28% PF 1.11 total US$ 209.85 queda US$ 129.31
+  spread 10: PF 1.08 total 149.30 | spread 15: PF 1.07 total 139.50
+  REPROVADA
+
+Reversao Bollinger 20/2 | M15 | stop US$ 3 | R2
+  treino: n 662 acerto 36% PF 1.12 total US$ 149.87 queda US$ 64.12
+  teste:  n 324 acerto 35% PF 1.08 total US$ 47.50 queda US$ 84.00 | p 0.2666
+  12m:    n 986 acerto 36% PF 1.10 total US$ 197.36 queda US$ 84.00
+  spread 10: PF 1.06 total 123.28 | spread 15: PF 1.03 total 62.73
+  REPROVADA
+
+APROVADAS: NENHUMA
+
+## 5) Descritivo (NAO e selecao): 8 maiores totais nos 12 meses com n>=200
+MACD a favor da EMA200 | M5 | stop US$ 3 | R3 | 12m n 899 acerto 28% PF 1.11 total US$ 209.85 queda US$ 129.31 | treino PF 1.12 teste PF 1.08
+Reversao Bollinger 20/2 | M15 | stop US$ 3 | R2 | 12m n 986 acerto 36% PF 1.10 total US$ 197.36 queda US$ 84.00 | treino PF 1.12 teste PF 1.08
+SMC: varredura a favor da tendencia | M5 | stop US$ 2 | R3 | 12m n 943 acerto 28% PF 1.14 total US$ 196.36 queda US$ 74.10 | treino PF 1.07 teste PF 1.30
+MACD a favor da EMA200 | M5 | stop US$ 3 | R2BE | 12m n 1238 acerto 27% PF 1.10 total US$ 175.45 queda US$ 109.95 | treino PF 1.15 teste PF 1.00
+MACD a favor da EMA200 | M5 | stop US$ 3 | R2 | 12m n 1021 acerto 35% PF 1.06 total US$ 124.47 queda US$ 139.95 | treino PF 1.04 teste PF 1.10
+SMC: varredura a favor da tendencia | M5 | stop US$ 3 | R2BE | 12m n 1142 acerto 27% PF 1.07 total US$ 114.03 queda US$ 141.23 | treino PF 0.95 teste PF 1.31
+SMC: varredura a favor da tendencia | M5 | stop US$ 2 | R2BE | 12m n 1268 acerto 26% PF 1.09 total US$ 108.00 queda US$ 60.00 | treino PF 1.02 teste PF 1.24
+Reversao Bollinger 20/2 | M15 | stop US$ 3 | R2BE | 12m n 1163 acerto 26% PF 1.06 total US$ 96.63 queda US$ 84.00 | treino PF 1.06 teste PF 1.05
+
+Controle aleatorio: melhor total 12m US$ 52.30, melhor PF 1.10, lucrativas 7/36
+```

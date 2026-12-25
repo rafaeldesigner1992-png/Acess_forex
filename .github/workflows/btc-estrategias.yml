@@ -1,0 +1,14 @@
+name: BTC - comparacao de tecnicas 12 meses (regras fixadas antes)
+on:
+  workflow_dispatch:
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rodar
+        run: node scripts/btc-estrategias.mjs
