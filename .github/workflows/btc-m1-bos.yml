@@ -1,8 +1,6 @@
 name: BTC M1 quebra de estrutura (configuracao do usuario)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
 jobs:
   rodar:
     runs-on: ubuntu-latest
