@@ -1,0 +1,15 @@
+name: BTC M1 quebra de estrutura (configuracao do usuario)
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/btc-confluencia]
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/btc-m1-bos.mjs
