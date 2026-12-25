@@ -114,6 +114,7 @@ function rodar(nome, id, spread, folga) {
   for (const [v, sinais] of [['A OB completo', sinaisOB(false)], ['B A+inducao', sinaisOB(true)], ['C A+sessao', sinaisOB(false).filter((s) => { const h = new Date(s.ms).getUTCHours(); return h >= 8 && h < 22; })], ['D ATM H1', sinaisATM()]]) {
     const ops = simular(sinais, spread), a = est(ops), tr = est(ops.filter((x) => x.t < CORTE)), te = est(ops.filter((x) => x.t >= CORTE)), s2 = est(simular(sinais, spread * 2));
     const c = ops.length ? controle(ops) : [];
+    if (nome === 'OURO') { let b = 31.22, min = b; const seq = []; for (const x of ops) { b += x.r * x.usd; min = Math.min(min, b); seq.push((x.r * x.usd).toFixed(0)); } console.log(`RES USD ${v} | final ${b.toFixed(2)} minima ${min.toFixed(2)} | sequencia ${seq.slice(0, 15).join(' ')}`); }
     const acima = c.length ? c.filter((x) => x >= a.tot).length / c.length : 1;
     const ok = a.n >= 50 && tr.pf >= 1.2 && te.pf >= 1.2 && a.dd <= 10 && s2.pf > 1;
     console.log(`RES ${nome} ${v} | n ${a.n} acerto ${(a.acerto * 100).toFixed(0)}% PF ${f(a.pf)} total ${f(a.tot)}R queda ${f(a.dd)}R | 8m n ${tr.n} PF ${f(tr.pf)} ${f(tr.tot)}R | 4m n ${te.n} PF ${f(te.pf)} ${f(te.tot)}R | spread2x PF ${f(s2.pf)} | risco medio US$ ${f(a.usd)} em 0,01 | aleatorio >= este: ${(acima * 100).toFixed(0)}% | ${ok ? 'APROVADA' : 'REPROVADA'}`);

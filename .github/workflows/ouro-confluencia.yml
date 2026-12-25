@@ -1,0 +1,15 @@
+name: Ouro - confluencia e e-book em dolares
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/btc-confluencia]
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/ouro-confluencia.mjs && node scripts/pdf-metodo.mjs
