@@ -1,8 +1,6 @@
 name: Regra Workpip BTC
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
 jobs:
   rodar:
     runs-on: ubuntu-latest
@@ -12,4 +10,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/workpip-btc-busca.mjs
+      - run: node scripts/workpip-btc.mjs
