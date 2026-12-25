@@ -12,4 +12,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/stop-largo.mjs
+      - run: node scripts/stop-largo-2025.mjs
