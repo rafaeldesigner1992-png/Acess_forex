@@ -1,8 +1,6 @@
 name: BTC - confluencia SMC 12 meses (regras fixadas antes)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
 jobs:
   rodar:
     runs-on: ubuntu-latest
