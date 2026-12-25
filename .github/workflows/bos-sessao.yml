@@ -12,4 +12,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/bos-sessao.mjs
+      - run: node --max-old-space-size=6000 scripts/bos-sessao-m1.mjs
