@@ -1,8 +1,6 @@
 name: Quebra de estrutura por sessao
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
 jobs:
   rodar:
     runs-on: ubuntu-latest
@@ -12,4 +10,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --max-old-space-size=6000 scripts/bos-sessao-m1.mjs
+      - run: node scripts/bos-sessao-m1.mjs
