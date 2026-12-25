@@ -1,8 +1,6 @@
 name: Metodo do e-book em BTC e ouro (regras fixadas antes)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
 jobs:
   rodar:
     runs-on: ubuntu-latest
