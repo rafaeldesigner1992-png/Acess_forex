@@ -159,6 +159,14 @@ function rodar(nome, id, spread, folga, redondo) {
     const a = simular(lista, 0.05, rr, mult), dias = 365;
     console.log(`RES ${nome} | ${v} | alvo ${rr} | stop ${mult}x | n ${a.n} pulados ${a.pulados} acerto ${a.n ? (100 * a.w / a.n).toFixed(1) : 0}% (empate ${(100 / (1 + rr)).toFixed(1)}%) R ${a.R.toFixed(1)} | final R$ ${brl(a.banca)} queda ${(a.dd * 100).toFixed(0)}% | por dia R$ ${((a.banca - BANCA) * 5.667 / dias).toFixed(2)} | ultimos4m R$ ${brl(a.meses.slice(8).reduce((s, x) => s + x, 0))} | chance de perder metade ${quebra(a.rs).toFixed(0)}%`);
   }
+  // controle: entradas sorteadas a favor da tendencia H1/H4, com as mesmas distancias de stop da varredura
+  const pool = []; for (const x of m15) { if (x.fim < INI) continue; const d = tH1(x.fim); if (d && tH4(x.fim) === d) pool.push([x.fim, x.c, d]); }
+  const dists = todos.conf.map((s) => { const i = indice(s.ms); return i < m5.length ? (m5[i].o - s.stop) * s.d : 0; }).filter((x) => x > 0);
+  for (const rr of [1.2, 1.3]) for (const mult of [2, 3]) {
+    const fin = [], rsm = []; for (let k = 0; k < 200; k++) { const l = dists.map((dist) => { const [ms, cl, d] = pool[Math.floor(rnd() * pool.length)]; return { ms, d, stop: cl - d * dist }; }).sort((a, b) => a.ms - b.ms); const a = simular(l, 0.05, rr, mult); fin.push(a.banca); rsm.push(a.n ? a.R / a.n : 0); }
+    fin.sort((a, b) => a - b); const real = simular(todos.conf, 0.05, rr, mult);
+    console.log(`CTL ${nome} | alvo ${rr} stop ${mult}x | sorteio: mediana R$ ${brl(fin[100])} melhor10% R$ ${brl(fin[180])} | varredura acima de ${(100 * fin.filter((x) => x < real.banca).length / 200).toFixed(0)}% | R medio varredura ${(real.R / real.n).toFixed(2)}`);
+  }
 }
 rodar('BTC', 'btcusd', 6.4, 10, 500);
 rodar('OURO', 'xauusd', 0.3, 0.5, 50);
