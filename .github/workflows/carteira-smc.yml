@@ -1,8 +1,6 @@
 name: Carteira SMC em BTC e ouro, banca R$ 7000
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
 jobs:
   rodar:
     runs-on: ubuntu-latest
