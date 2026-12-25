@@ -1,8 +1,6 @@
 name: BTC - comparacao de tecnicas 12 meses (regras fixadas antes)
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-estrategias]
 jobs:
   rodar:
     runs-on: ubuntu-latest
