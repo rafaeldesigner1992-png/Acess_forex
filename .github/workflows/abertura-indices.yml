@@ -1,9 +1,6 @@
 name: Abertura indices
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
-    paths: [scripts/abertura-indices.mjs]
 jobs:
   rodar:
     runs-on: ubuntu-latest
