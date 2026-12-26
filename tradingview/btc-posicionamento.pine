@@ -57,15 +57,17 @@ plotshape(saiu, title="Saida", style=shape.xcross, location=location.abovebar, c
 plot(not na(barEnt) ? precoEnt : na, "Preco de entrada", color=color.green, style=plot.style_linebr)
 
 var table t = table.new(position.top_right, 2, 6, bgcolor=color.new(color.black, 20), border_width=1)
+// funcao precisa ficar fora do "if" (o Pine nao aceita declarar funcao dentro de um bloco)
+linha(table tb, int r, string a, string b) =>
+    table.cell(tb, 0, r, a, text_color=color.white, text_size=size.small)
+    table.cell(tb, 1, r, b, text_color=color.white, text_size=size.small)
+
 if barstate.islast
-    linha(int r, string a, string b) =>
-        table.cell(t, 0, r, a, text_color=color.white, text_size=size.small)
-        table.cell(t, 1, r, b, text_color=color.white, text_size=size.small)
-    linha(0, "Contratos em aberto (precisa 90+)", str.tostring(pOI, "#"))
-    linha(1, "Pressao compradora (precisa 90+)", str.tostring(pPress, "#"))
-    linha(2, "Situacao", not na(barEnt) or pendente ? "EM OPERACAO" : "AGUARDAR")
-    linha(3, "Acerto no historico carregado", total > 0 ? str.tostring(taxa, "#.#") + "%" : "-")
-    linha(4, "Operacoes contadas", str.tostring(total))
-    linha(5, "Resultado medio por operacao", total > 0 ? str.tostring(100 * soma / total, "#.###") + "%" : "-")
+    linha(t, 0, "Contratos em aberto (precisa 90+)", str.tostring(pOI, "#"))
+    linha(t, 1, "Pressao compradora (precisa 90+)", str.tostring(pPress, "#"))
+    linha(t, 2, "Situacao", not na(barEnt) or pendente ? "EM OPERACAO" : "AGUARDAR")
+    linha(t, 3, "Acerto no historico carregado", total > 0 ? str.tostring(taxa, "#.#") + "%" : "-")
+    linha(t, 4, "Operacoes contadas", str.tostring(total))
+    linha(t, 5, "Resultado medio por operacao", total > 0 ? str.tostring(100 * soma / total, "#.###") + "%" : "-")
 
 alertcondition(sinal, "Sinal de compra BTC", "BTC: sinal de compra. Entrar na abertura da proxima vela de 1h e sair 4h depois.")
