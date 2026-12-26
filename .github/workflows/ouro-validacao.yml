@@ -1,8 +1,6 @@
 name: Validacao do ouro fora da amostra
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
 jobs:
   rodar:
     runs-on: ubuntu-latest
