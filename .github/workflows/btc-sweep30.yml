@@ -1,8 +1,6 @@
 name: BTC varredura 30 velas M1
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
 jobs:
   rodar:
     runs-on: ubuntu-latest
