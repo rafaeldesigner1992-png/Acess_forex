@@ -1,0 +1,71 @@
+//@version=6
+// BTC Posicionamento (versao aproximada para TradingView). Use em BINANCE:BTCUSDT.P, grafico de 1 HORA.
+// Regra: variacao de 4h dos contratos em aberto E pressao compradora de 4h entre os 10% maiores das ultimas 720 horas
+//        -> compra na abertura da proxima vela, sai 4 velas depois. Uma posicao por vez. Sem stop.
+// ATENCAO: a "pressao compradora" aqui e estimada pela direcao das velas de 5 minutos (o TradingView nao tem a agressao real).
+//          No teste 2022-2026 esta versao acertou cerca de 50% das operacoes. Estudo, nao recomendacao.
+indicator("BTC Posicionamento (aprox.)", shorttitle="BTC OI", overlay=true, max_labels_count=500)
+
+oiSym  = input.symbol("BINANCE:BTCUSDT.P_OI", "Simbolo dos contratos em aberto")
+spread = input.float(6.4, "Spread da sua corretora (em preco)", step=0.1)
+
+if timeframe.period != "60"
+    runtime.error("Use o grafico de 1 hora (1H).")
+
+oi = request.security(oiSym, timeframe.period, close)
+[up5, vol5] = request.security_lower_tf(syminfo.tickerid, "5", [close > open ? volume : close == open ? volume / 2 : 0.0, volume])
+upH  = up5.size() > 0 ? up5.sum() : na
+volH = vol5.size() > 0 ? vol5.sum() : na
+
+oiChg  = oi / oi[4] - 1
+press  = math.sum(upH, 4) / math.sum(volH, 4)
+pOI    = ta.percentrank(oiChg, 720)
+pPress = ta.percentrank(press, 720)
+gatilho = not na(pOI) and not na(pPress) and pOI >= 90 and pPress >= 90
+
+var bool  pendente = false
+var int   barEnt   = na
+var float precoEnt = na
+var int   total    = 0
+var int   acertos  = 0
+var float soma     = 0.0
+
+bool saiu = false
+// saida: abertura da 4a vela depois da entrada
+if not na(barEnt) and bar_index - barEnt == 4
+    ret = open / precoEnt - 1 - spread / precoEnt
+    total += 1
+    soma += ret
+    if ret > 0
+        acertos += 1
+    saiu := true
+    barEnt := na
+// entrada: abertura da vela seguinte ao sinal
+if pendente
+    barEnt := bar_index
+    precoEnt := open
+    pendente := false
+
+taxa = total > 0 ? 100.0 * acertos / total : na
+sinal = barstate.isconfirmed and gatilho and (na(barEnt) or bar_index - barEnt >= 3)
+if sinal
+    pendente := true
+    txt = "COMPRA na proxima vela\n" + (total >= 30 ? "acerto historico " + str.tostring(taxa, "#") + "% (" + str.tostring(total) + " ops)" : "poucas operacoes para calcular (" + str.tostring(total) + ")")
+    label.new(bar_index, low, txt, style=label.style_label_up, color=color.new(color.green, 10), textcolor=color.white, size=size.small)
+
+plotshape(saiu, title="Saida", style=shape.xcross, location=location.abovebar, color=color.orange, text="SAIR", size=size.small)
+plot(not na(barEnt) ? precoEnt : na, "Preco de entrada", color=color.green, style=plot.style_linebr)
+
+var table t = table.new(position.top_right, 2, 6, bgcolor=color.new(color.black, 20), border_width=1)
+if barstate.islast
+    linha(int r, string a, string b) =>
+        table.cell(t, 0, r, a, text_color=color.white, text_size=size.small)
+        table.cell(t, 1, r, b, text_color=color.white, text_size=size.small)
+    linha(0, "Contratos em aberto (precisa 90+)", str.tostring(pOI, "#"))
+    linha(1, "Pressao compradora (precisa 90+)", str.tostring(pPress, "#"))
+    linha(2, "Situacao", not na(barEnt) or pendente ? "EM OPERACAO" : "AGUARDAR")
+    linha(3, "Acerto no historico carregado", total > 0 ? str.tostring(taxa, "#.#") + "%" : "-")
+    linha(4, "Operacoes contadas", str.tostring(total))
+    linha(5, "Resultado medio por operacao", total > 0 ? str.tostring(100 * soma / total, "#.###") + "%" : "-")
+
+alertcondition(sinal, "Sinal de compra BTC", "BTC: sinal de compra. Entrar na abertura da proxima vela de 1h e sair 4h depois.")
