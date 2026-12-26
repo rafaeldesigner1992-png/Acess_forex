@@ -1,0 +1,12 @@
+name: Sonda de dados BTC
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/btc-confluencia]
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/sonda-dados.sh
