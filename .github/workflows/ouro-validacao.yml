@@ -1,0 +1,16 @@
+name: Validacao do ouro fora da amostra
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/btc-confluencia]
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/ouro-validacao.mjs antigo
+      - run: node scripts/ouro-validacao.mjs recente
