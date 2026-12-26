@@ -1,0 +1,19 @@
+name: Ouro atlas
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/btc-confluencia]
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        tf: [5, 15, 60, 240]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --max-old-space-size=12000 scripts/ouro-atlas.mjs ${{ matrix.tf }}
