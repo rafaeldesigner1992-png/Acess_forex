@@ -1,8 +1,6 @@
 name: BTC proxy
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
 jobs:
   rodar:
     runs-on: ubuntu-latest
