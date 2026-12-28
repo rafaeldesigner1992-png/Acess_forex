@@ -1,9 +1,6 @@
 name: Ouro bollinger
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
-    paths: [scripts/ouro-bollinger.mjs]
 jobs:
   rodar:
     runs-on: ubuntu-latest
