@@ -1,9 +1,6 @@
 name: US30 varredura
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
-    paths: [scripts/us30-varredura.mjs]
 jobs:
   rodar:
     runs-on: ubuntu-latest
