@@ -1,9 +1,6 @@
 name: BTC supertrend
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/btc-confluencia]
-    paths: [scripts/btc-supertrend.mjs]
 jobs:
   rodar:
     runs-on: ubuntu-latest
